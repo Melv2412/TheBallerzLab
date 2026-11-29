@@ -6,6 +6,7 @@ from .phases_finales import phases_actives, series_de_la_phase
 from .services import A_JOUE, evaluation
 
 CHAMPS = ['points', 'passes', 'rebonds', 'contres', 'fautes']
+FORMATS = ('5x5', '3x3')
 ELIMINATION = {
     '8eme': "Éliminé en 8e de finale",
     'quart': "Éliminé en quart de finale",
@@ -43,11 +44,17 @@ def resultat_equipe(tournoi, equipe_id):
     return {'code': 'elimine', 'libelle': ELIMINATION[phase]}
 
 
+def format_du_tournoi(tournoi):
+    """'3x3' quand le match se joue en une seule période (règlement 3x3), sinon '5x5'."""
+    return '3x3' if (tournoi.reglement or {}).get('nb_periodes') == 1 else '5x5'
+
+
 def _cumul(stats):
     totaux = {champ: sum(getattr(s, champ) for s in stats) for champ in CHAMPS}
+    totaux['evaluation'] = sum(evaluation(s) for s in stats)
     totaux['matchs'] = len(stats)
     totaux['moyennes'] = {
-        champ: round(totaux[champ] / len(stats), 1) if stats else 0 for champ in CHAMPS
+        champ: round(totaux[champ] / len(stats), 1) if stats else 0 for champ in [*CHAMPS, 'evaluation']
     }
     return totaux
 
@@ -88,6 +95,7 @@ def profil_athlete(athlete, photo_url=None):
         ligne.update({
             'tournoi_nom': tournoi.nom,
             'tournoi_slug': tournoi.slug,
+            'format': format_du_tournoi(tournoi),
             'date_debut': tournoi.date_debut,
             'equipe_nom': joueur.equipe.nom,
             'numero': joueur.numero_maillot,
@@ -103,6 +111,25 @@ def profil_athlete(athlete, photo_url=None):
     carriere['tournois'] = len({t['tournoi_slug'] for t in tournois})  # deux équipes du même tournoi = un tournoi
     carriere['mvp'] = sum(mvp_par_joueur[j.id] for j in joueurs)
     carriere['titres'] = sum(1 for t in tournois if t['resultat']['code'] == 'champion')
+
+    # Carrière par format : le 5x5 et le 3x3 ne se mélangent pas (durée, valeur des paniers)
+    format_joueur = {joueur.id: format_du_tournoi(joueur.equipe.tournoi) for joueur in joueurs}
+    stats_par_format = defaultdict(list)
+    for stat in stats:
+        stats_par_format[format_joueur.get(stat.joueur_id, '5x5')].append(stat)
+    carriere_par_format = []
+    for nom_format in FORMATS:
+        lignes = [t for t in tournois if t['format'] == nom_format]
+        if not lignes:
+            continue
+        bloc = _cumul(stats_par_format[nom_format])
+        bloc.update({
+            'format': nom_format,
+            'tournois': len({t['tournoi_slug'] for t in lignes}),
+            'mvp': sum(t['mvp'] for t in lignes),
+            'titres': sum(1 for t in lignes if t['resultat']['code'] == 'champion'),
+        })
+        carriere_par_format.append(bloc)
     return {
         'id': athlete.pk,
         'prenom': athlete.prenom,
@@ -111,5 +138,6 @@ def profil_athlete(athlete, photo_url=None):
         'postes': athlete.postes,
         'compte_verifie': athlete.utilisateur_id is not None,  # le joueur a relié son compte
         'carriere': carriere,
+        'carriere_par_format': carriere_par_format,
         'tournois': tournois,
     }

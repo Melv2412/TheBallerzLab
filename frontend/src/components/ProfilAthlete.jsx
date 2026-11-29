@@ -12,8 +12,8 @@ import {
 import { useAuth } from "../AuthContext";
 import { compresserImage } from "../images";
 import { POSTES, libellePostes } from "../postes";
-import { ImageSecours } from "./ImageSecours";
-import { IconeJoueur } from "./Icones";
+import { CarteJoueur } from "./profil/CarteJoueur";
+import { pluriel } from "./profil/donneesCarte";
 
 const STATS = [
   { cle: "points", label: "Points" },
@@ -21,7 +21,17 @@ const STATS = [
   { cle: "passes", label: "Passes" },
   { cle: "contres", label: "Contres" },
   { cle: "fautes", label: "Fautes" },
+  { cle: "evaluation", label: "Éval" },
 ];
+
+function IconeTrophee() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="inline w-3.5 h-3.5 -mt-0.5 mr-1 fill-none stroke-current [stroke-width:1.75] [stroke-linecap:round] [stroke-linejoin:round]">
+      <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+      <path d="M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3" />
+    </svg>
+  );
+}
 
 const COULEURS_RESULTAT = {
   champion: "bg-yellow-400 text-black",
@@ -30,16 +40,8 @@ const COULEURS_RESULTAT = {
   poule: "bg-white/5 text-gray-400",
 };
 
-function Chiffre({ valeur, label }) {
-  return (
-    <div className="glass-card p-4 text-center">
-      <p className="text-3xl font-black">{valeur}</p>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{label}</p>
-    </div>
-  );
-}
-
-// Photo de profil : le joueur relié à la fiche la change ; elle est compressée dans le navigateur avant l'envoi
+// Carte du joueur (photo devant, stats carrière derrière) ; le joueur relié change sa photo,
+// compressée dans le navigateur avant l'envoi
 function Photo({ profil, modifiable, onChange }) {
   const champ = useRef(null);
   const [envoi, setEnvoi] = useState(false);
@@ -65,14 +67,8 @@ function Photo({ profil, modifiable, onChange }) {
     if (fichier) envoyer(async () => envoyerPhotoAthlete(profil.id, await compresserImage(fichier)));
   };
 
-  return (
-    <div className="flex flex-col items-center gap-2 shrink-0">
-      <div className="relative w-28 h-28 rounded-full overflow-hidden bg-white/10 flex items-center justify-center">
-        <ImageSecours src={profil.photo} alt={`${profil.prenom} ${profil.nom}`} secours={<span className="text-4xl text-gray-500"><IconeJoueur /></span>} />
-        {envoi && <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-xs animate-pulse">Envoi…</div>}
-      </div>
-      {modifiable && (
-        <div className="flex gap-3 text-[10px] font-black uppercase tracking-widest">
+  const actions = modifiable && (
+    <div className="flex gap-3 text-[10px] font-black uppercase tracking-widest">
           <button type="button" onClick={() => champ.current?.click()} disabled={envoi} className="text-primary-orange hover:underline disabled:opacity-50">
             {photo ? "Changer" : "Ajouter une photo"}
           </button>
@@ -82,9 +78,13 @@ function Photo({ profil, modifiable, onChange }) {
             </button>
           )}
           <input ref={champ} type="file" accept="image/*" className="hidden" onChange={choisir} />
-        </div>
-      )}
-      {erreur && <p className="text-xs text-red-400 max-w-[200px] text-center">{erreur}</p>}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col items-center gap-2 shrink-0 w-full sm:w-[300px]">
+      <CarteJoueur profil={profil} envoi={envoi} actions={actions} />
+      {erreur && <p className="text-xs text-red-400 max-w-[260px] text-center">{erreur}</p>}
     </div>
   );
 }
@@ -263,9 +263,9 @@ export default function ProfilAthlete() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
-      <header className="glass-card p-6 flex flex-col sm:flex-row items-center gap-6">
+      <header className="glass-card p-6 flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
         <Photo profil={profil} modifiable={monProfil} onChange={setProfil} />
-        <div className="text-center sm:text-left">
+        <div className="text-center sm:text-left sm:pt-4">
           <h1 className="text-3xl sm:text-4xl font-black uppercase italic tracking-tighter">
             {profil.prenom} <span className="text-primary-orange">{profil.nom}</span>
           </h1>
@@ -279,29 +279,15 @@ export default function ProfilAthlete() {
           )}
           <Postes key={profil.postes?.join()} profil={profil} modifiable={monProfil} onChange={setProfil} />
           <p className="text-sm text-gray-400 mt-1">
-            {carriere.tournois} tournoi{carriere.tournois > 1 ? "s" : ""} · {carriere.matchs} match
-            {carriere.matchs > 1 ? "s" : ""} joué{carriere.matchs > 1 ? "s" : ""}
+            {pluriel(carriere.tournois, "tournoi")} · {pluriel(carriere.matchs, "match")} joué{carriere.matchs > 1 ? "s" : ""}
           </p>
-          {(carriere.titres > 0 || carriere.mvp > 0) && (
-            <p className="mt-2 font-bold">
-              {carriere.titres > 0 && <span className="mr-4">🏆 {carriere.titres} titre{carriere.titres > 1 ? "s" : ""}</span>}
-              {carriere.mvp > 0 && <span>⭐ {carriere.mvp} fois MVP</span>}
+          {(profil.carriere_par_format || []).map((bloc) => (
+            <p key={bloc.format} className="text-xs text-gray-500 mt-1">
+              {bloc.format} : {pluriel(bloc.matchs, "match")} · totaux {bloc.points} pts, {bloc.rebonds} reb, {bloc.passes} pd
             </p>
-          )}
-        </div>
-      </header>
-
-      <section>
-        <h2 className="text-lg font-black uppercase mb-3">Moyennes par match</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {STATS.map(({ cle, label }) => (
-            <Chiffre key={cle} valeur={carriere.moyennes[cle]} label={label} />
           ))}
         </div>
-        <p className="text-xs text-gray-500 mt-2">
-          Totaux : {STATS.map(({ cle, label }) => `${carriere[cle]} ${label.toLowerCase()}`).join(" · ")}
-        </p>
-      </section>
+      </header>
 
       <section>
         <h2 className="text-lg font-black uppercase mb-3">Tournois</h2>
@@ -315,18 +301,18 @@ export default function ProfilAthlete() {
                     {t.tournoi_nom}
                   </Link>
                   <p className="text-xs text-gray-400">
-                    {new Date(t.date_debut).toLocaleDateString("fr-FR", { dateStyle: "long" })} · {t.equipe_nom} ·{" "}
+                    {new Date(t.date_debut).toLocaleDateString("fr-FR", { dateStyle: "long" })} · {t.format} · {t.equipe_nom} ·{" "}
                     <Numero profil={profil} tournoi={t} modifiable={monProfil} onChange={setProfil} />
-                    {t.mvp > 0 && ` · ⭐ MVP ×${t.mvp}`}
+                    {t.mvp > 0 && ` · MVP ×${t.mvp}`}
                   </p>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-black uppercase ${COULEURS_RESULTAT[t.resultat.code]}`}>
-                  {t.resultat.code === "champion" && "🏆 "}
+                  {t.resultat.code === "champion" && <IconeTrophee />}
                   {t.resultat.libelle}
                 </span>
               </div>
               {t.matchs > 0 ? (
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center text-sm">
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 text-center text-sm">
                   <div>
                     <p className="font-black">{t.matchs}</p>
                     <p className="text-[10px] text-gray-400 uppercase">Matchs</p>

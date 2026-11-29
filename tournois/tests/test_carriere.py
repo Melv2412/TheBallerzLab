@@ -58,6 +58,23 @@ class ProfilAthleteTests(BaseAPITestCase):
         self.assertEqual((ancien['tournoi_nom'], ancien['mvp']), ('Interpromo', 1))
         self.assertEqual(ancien['resultat'], {'code': 'champion', 'libelle': 'Champion'})
 
+    def test_carriere_par_format_sans_melange(self):
+        self.assertEqual(
+            [bloc['format'] for bloc in self.client.get(f'/api/athletes/{self.fiche.id}/').data['carriere_par_format']],
+            ['5x5'],
+        )
+        t2 = self.ailleurs.equipe.tournoi
+        t2.reglement = {**t2.reglement, 'nb_periodes': 1}  # tournoi 3x3
+        t2.save()
+        reponse = self.client.get(f'/api/athletes/{self.fiche.id}/')
+        cinq, trois = reponse.data['carriere_par_format']
+        self.assertEqual((cinq['format'], cinq['matchs'], cinq['points'], cinq['titres'], cinq['mvp']), ('5x5', 1, 20, 1, 1))
+        self.assertEqual(cinq['moyennes']['evaluation'], 24.0)
+        self.assertEqual((trois['format'], trois['matchs'], trois['tournois'], trois['titres']), ('3x3', 1, 1, 0))
+        self.assertEqual(trois['moyennes']['evaluation'], 9.0)  # 10 pts + 2 pd - 3 fautes
+        self.assertEqual(reponse.data['tournois'][0]['format'], '3x3')
+        self.assertEqual(reponse.data['carriere']['matchs'], 2)  # le cumul global reste disponible
+
     def test_stats_du_match_menent_au_profil(self):
         reponse = self.client.get(f'/api/matchs/{self.match.id}/')
         athletes = {s['joueur']: s['athlete'] for s in reponse.data['statistiques']}
