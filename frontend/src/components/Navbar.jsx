@@ -5,7 +5,7 @@ import PopupConnexion, { popupConnexionMasque } from './PopupConnexion'
 import { IconeJoueur } from './Icones'
 
 function Navbar() {
-  const { user, logout } = useAuth()
+  const { user, logout, changerModeSupport } = useAuth()
   const navigate = useNavigate()
   const [popupOuvert, setPopupOuvert] = useState(false)
 
@@ -29,6 +29,15 @@ function Navbar() {
           <div className="flex items-center gap-3 sm:gap-8 min-w-0">
             {user ? (
               <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+                {user.is_superuser && !user.mode_support && (
+                  <button
+                    onClick={() => changerModeSupport(true)}
+                    title="Modifier les tournois des autres organisateurs (chaque modification est enregistrée)"
+                    className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-amber-400 border border-white/10 hover:border-amber-400/40 px-3 py-1.5 rounded-full transition-all whitespace-nowrap"
+                  >
+                    Support
+                  </button>
+                )}
                 <Link
                   to="/mon-profil"
                   title="Mon profil"
@@ -58,6 +67,22 @@ function Navbar() {
           </div>
         </div>
       </div>
+      {user?.mode_support && (
+        <div role="status" className="border-t border-amber-400/30 bg-amber-400/10">
+          <div className="container mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p className="text-xs text-amber-200">
+              <span className="font-black uppercase tracking-widest text-amber-400">Mode support</span>
+              <span className="text-amber-200/80"> · tu peux modifier tous les tournois, chaque modification est enregistrée</span>
+            </p>
+            <button
+              onClick={() => changerModeSupport(false)}
+              className="text-[10px] font-black uppercase tracking-widest text-amber-400 hover:text-white transition-all whitespace-nowrap"
+            >
+              Quitter le mode support
+            </button>
+          </div>
+        </div>
+      )}
       {popupOuvert && <PopupConnexion onFermer={() => setPopupOuvert(false)} />}
     </nav>
   )

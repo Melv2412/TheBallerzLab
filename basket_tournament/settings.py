@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
+from corsheaders.defaults import default_headers
 from decouple import Csv, config
 from django.core.exceptions import ImproperlyConfigured
 
@@ -74,6 +75,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Trace les modifications faites en mode support (après la réponse)
+    'tournois.support.TraceSupportMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # Efface du stockage les images notées pendant la requête
@@ -229,7 +232,8 @@ CRON_SECRET = config('CRON_SECRET', default='')
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        # JWT, plus le mode support des superusers (en-tête X-Mode-Support, voir tournois/support.py)
+        'tournois.support.AuthentificationAvecSupport',
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
@@ -266,5 +270,8 @@ CORS_ALLOWED_ORIGINS = config(
 )
 
 CORS_ALLOW_CREDENTIALS = True
+
+# En-tête du mode support (superusers), en plus des en-têtes autorisés par défaut
+CORS_ALLOW_HEADERS = (*default_headers, 'x-mode-support')
 
 

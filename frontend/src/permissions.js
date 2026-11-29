@@ -1,11 +1,13 @@
 // Même règle que le serveur (tournois/views.py, peut_modifier) : l'organisateur du tournoi,
 // ou le staff pour un tournoi sans organisateur. Le serveur vérifie de toute façon chaque requête.
-// Réglages réservés à l'organisateur lui-même : le staff n'est pas concerné
+// Mode support (superuser qui l'a activé, voir support.js) : tous les tournois, comme leur organisateur.
+// Réglages réservés à l'organisateur lui-même : le staff n'est pas concerné, sauf en mode support
 export const estOrganisateur = (user, organisateurId) =>
-  Boolean(user?.id) && organisateurId != null && organisateurId === user.id
+  Boolean(user?.id) && ((organisateurId != null && organisateurId === user.id) || Boolean(user.mode_support))
 
 export const peutModifier = (user, organisateurId) => {
   if (!user?.id) return false
+  if (user.mode_support) return true
   if (organisateurId == null) return Boolean(user.is_staff)
   return organisateurId === user.id
 }

@@ -17,7 +17,17 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied, 
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 
-from . import cloture, corbeille, forfaits, inscription_equipes, invitations, journal, organisateurs, protections
+from . import (
+    cloture,
+    corbeille,
+    forfaits,
+    inscription_equipes,
+    invitations,
+    journal,
+    organisateurs,
+    protections,
+    support,
+)
 from . import reglement as regles
 from .athletes import chercher_par_email
 from .carriere import profil_athlete
@@ -127,12 +137,17 @@ def get_tournoi(obj):
 
 
 def peut_modifier(user, tournoi):
-    """Seul l'organisateur modifie un tournoi ; les tournois sans organisateur sont réservés au staff."""
+    """
+    Seul l'organisateur modifie un tournoi ; les tournois sans organisateur sont réservés au staff.
+    Un superuser en mode support peut modifier tous les tournois (modifications tracées, voir support.py).
+    """
     if tournoi is None or not user.is_authenticated:
         return False
-    if tournoi.organisateur_id is None:
-        return user.is_staff
-    return tournoi.organisateur_id == user.id
+    if tournoi.organisateur_id is None and user.is_staff:
+        return True
+    if tournoi.organisateur_id is not None and tournoi.organisateur_id == user.id:
+        return True
+    return support.acces_support(user, tournoi)
 
 
 def filtre_visibles(user, chemin=''):
@@ -232,6 +247,7 @@ class UserViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             'id': user.id,
             'username': user.username,
             'is_staff': user.is_staff,
+            'is_superuser': user.is_superuser,  # peut activer le mode support
             'organisateur_valide': est_organisateur_valide(user),
             'type_compte': organisateurs.type_compte(user),
             'tournois_actifs': nb_tournois_actifs(user),

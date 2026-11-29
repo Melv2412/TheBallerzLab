@@ -48,3 +48,21 @@ describe("peutModifier", () => {
     expect(peutModifier({ username: "orga" }, 7)).toBe(false);
   });
 });
+
+describe("mode support", () => {
+  const support = { id: 1, is_staff: true, is_superuser: true, mode_support: true };
+
+  it("ouvre tous les tournois au superuser qui l'a activé", () => {
+    expect(peutModifier(support, 7)).toBe(true);
+    expect(estOrganisateur(support, 7)).toBe(true);
+    expect(peutEditer(support, 7, null)).toBe(true);
+  });
+
+  it("laisse un tournoi clôturé en lecture seule", () => {
+    expect(peutEditer(support, 7, "2026-11-18T10:00:00Z")).toBe(false);
+  });
+
+  it("ne change rien quand le mode est éteint", () => {
+    expect(peutModifier({ ...support, mode_support: false }, 7)).toBe(false);
+  });
+});

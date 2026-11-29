@@ -541,3 +541,26 @@ class ActionMatch(models.Model):
 
     def __str__(self):
         return f"{self.match_id} P{self.periode} {self.type} {self.champ} {self.valeur:+d} {self.joueur_libelle}"
+
+
+class ModificationSupport(models.Model):
+    """
+    Trace d'une modification faite par un administrateur en mode support sur un tournoi qui n'est pas le sien
+    (voir support.py). Les noms sont copiés : la trace reste lisible si le compte ou le tournoi disparaît.
+    """
+    auteur = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    auteur_nom = models.CharField(max_length=150)
+    tournoi = models.ForeignKey(Tournoi, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    tournoi_nom = models.CharField(max_length=200)
+    methode = models.CharField(max_length=10)
+    chemin = models.CharField(max_length=300)
+    statut = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Modification en mode support"
+        verbose_name_plural = "Modifications en mode support"
+        ordering = ['-id']
+
+    def __str__(self):
+        return f"{self.auteur_nom} · {self.methode} {self.chemin}"

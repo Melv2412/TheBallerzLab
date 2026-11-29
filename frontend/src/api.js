@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { modeSupportActif } from './support'
 
 // En dev, le proxy Vite redirige /api et /media vers Django (voir vite.config.js)
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -37,6 +38,10 @@ api.interceptors.request.use(
     }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+    }
+    // Sans cet en-tête, un superuser n'a que les droits d'un compte normal
+    if (token && modeSupportActif()) {
+      config.headers['X-Mode-Support'] = '1'
     }
     return config
   },

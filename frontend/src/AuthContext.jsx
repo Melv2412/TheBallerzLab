@@ -1,11 +1,13 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useMemo } from 'react';
 import { login as loginApi, getMe, revoquerSession } from './api';
+import { EVENEMENT, changerModeSupport, modeSupportActif } from './support';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [modeSupport, setModeSupport] = useState(modeSupportActif);
 
   // Recharge le profil (organisateur validé, nombre de tournois actifs) depuis l'API
   const rafraichirProfil = async () => {
@@ -31,9 +33,17 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
 
     // Déclenché par api.js quand la session a expiré et ne peut pas être rafraîchie
-    const onLogout = () => setUser(null);
+    const onLogout = () => {
+      changerModeSupport(false);
+      setUser(null);
+    };
+    const onSupport = () => setModeSupport(modeSupportActif());
     window.addEventListener('auth:logout', onLogout);
-    return () => window.removeEventListener('auth:logout', onLogout);
+    window.addEventListener(EVENEMENT, onSupport);
+    return () => {
+      window.removeEventListener('auth:logout', onLogout);
+      window.removeEventListener(EVENEMENT, onSupport);
+    };
   }, []);
 
   const login = async (credentials) => {
@@ -58,11 +68,18 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('token');
     localStorage.removeItem('refresh');
     localStorage.removeItem('user');
+    changerModeSupport(false);
     setUser(null);
   };
 
+  // Le mode support ne vaut que pour un superuser : user.mode_support est lu par permissions.js
+  const userAvecSupport = useMemo(
+    () => (user ? { ...user, mode_support: Boolean(modeSupport && user.is_superuser) } : null),
+    [user, modeSupport],
+  );
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading, rafraichirProfil }}>
+    <AuthContext.Provider value={{ user: userAvecSupport, login, logout, loading, rafraichirProfil, changerModeSupport }}>
       {children}
     </AuthContext.Provider>
   );

@@ -10,7 +10,17 @@ from django.utils.html import format_html, format_html_join
 from . import organisateurs
 from . import reglement as regles
 from .athletes import ConflitAthlete, fusionner
-from .models import ActionMatch, Athlete, DemandeEquipe, Equipe, Joueur, Match, StatistiqueJoueur, Tournoi
+from .models import (
+    ActionMatch,
+    Athlete,
+    DemandeEquipe,
+    Equipe,
+    Joueur,
+    Match,
+    ModificationSupport,
+    StatistiqueJoueur,
+    Tournoi,
+)
 from .organisateurs import GROUPE_DEMANDES, GROUPE_ORGANISATEURS
 
 admin.site.unregister(User)
@@ -307,3 +317,21 @@ class ActionMatchAdmin(admin.ModelAdmin):
         return False
 
 
+
+
+@admin.register(ModificationSupport)
+class ModificationSupportAdmin(admin.ModelAdmin):
+    """Modifications faites en mode support sur le tournoi d'un autre organisateur, en lecture seule."""
+    list_display = ['created_at', 'auteur_nom', 'tournoi_nom', 'methode', 'chemin', 'statut']
+    list_filter = ['auteur_nom', 'methode']
+    search_fields = ['tournoi_nom', 'chemin', 'auteur_nom']
+    date_hierarchy = 'created_at'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
