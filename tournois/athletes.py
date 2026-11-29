@@ -96,6 +96,11 @@ def fusionner(athletes):
         if avec_photo is not None:
             cible.photo = avec_photo.photo.name
             cible.save(update_fields=['photo', 'updated_at'])
+    if cible.numero_carte is None:  # même chose pour le numéro de carte choisi
+        avec_numero = next((a for a in autres if a.numero_carte is not None), None)
+        if avec_numero is not None:
+            cible.numero_carte = avec_numero.numero_carte
+            cible.save(update_fields=['numero_carte', 'updated_at'])
     Athlete.objects.filter(pk__in=[a.pk for a in autres]).delete()
     if emails and not cible.email:  # l'email d'une fiche absorbée n'est pas perdu
         cible.email = emails.pop()

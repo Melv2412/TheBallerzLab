@@ -177,6 +177,9 @@ class Athlete(models.Model):
     photo = models.ImageField(upload_to='athletes/photos/', null=True, blank=True)
     # Postes du joueur (un ou plusieurs parmi POSTES), choisis par lui-même ; valables dans tous ses tournois
     postes = models.JSONField(default=list, blank=True)
+    # Numéro de la carte du profil, choisi par le joueur ; vide = numéro de son premier tournoi.
+    # Indépendant des numéros par tournoi (qui dépendent des numéros déjà pris dans chaque équipe)
+    numero_carte = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

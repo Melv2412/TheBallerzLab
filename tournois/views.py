@@ -37,10 +37,11 @@ from .serializers import (
     ForfaitSerializer,
     JoueurSerializer,
     MatchListSerializer,
-    NumeroJoueurSerializer,
-    PostesAthleteSerializer,
     MatchSerializer,
+    NumeroCarteSerializer,
+    NumeroJoueurSerializer,
     PhotoAthleteSerializer,
+    PostesAthleteSerializer,
     PresencesSerializer,
     SaisieFeuilleSerializer,
     StatistiqueJoueurSerializer,
@@ -824,6 +825,19 @@ class AthleteViewSet(viewsets.GenericViewSet):
         serializer.is_valid(raise_exception=True)
         athlete.postes = serializer.validated_data['postes']
         athlete.save(update_fields=['postes', 'updated_at'])
+        return self.retrieve(request, pk)
+
+    @action(detail=True, methods=['put'], permission_classes=[permissions.IsAuthenticated], url_path='numero-carte')
+    def numero_carte(self, request, pk=None):
+        """
+        Le joueur relié choisit le numéro de sa carte, sans lien avec ses numéros par tournoi
+        (pas de doublon à vérifier). null = revenir au numéro de son premier tournoi.
+        """
+        athlete = self._fiche_du_joueur(request, "Seul le joueur relié à cette fiche peut changer son numéro de carte.")
+        serializer = NumeroCarteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        athlete.numero_carte = serializer.validated_data['numero_carte']
+        athlete.save(update_fields=['numero_carte', 'updated_at'])
         return self.retrieve(request, pk)
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])

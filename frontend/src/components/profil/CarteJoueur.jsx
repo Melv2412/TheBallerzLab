@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { libellePostes } from "../../postes";
 import { ImageSecours } from "../ImageSecours";
 import { initiales } from "../tournoi/carte";
-import { moyenne, numeroActuel, palmares, pluriel } from "./donneesCarte";
+import { moyenne, palmares, pluriel } from "./donneesCarte";
 
 const PRINCIPALES = [
   { cle: "points", label: "pts / match" },
@@ -148,7 +148,7 @@ export function CarteJoueur({ profil, envoi = false, actions = null }) {
   const [dos, setDos] = useState(false);
   const [choix, setChoix] = useState(null);
   const support = useRef(null);
-  const numero = numeroActuel(profil.tournois);
+  const numero = profil.numero_carte ?? null; // choisi par le joueur, sinon celui de son premier tournoi
   const bloc = formats.find((f) => f.format === choix) || formats[0];
   const retournable = Boolean(bloc);
 

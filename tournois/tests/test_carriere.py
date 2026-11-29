@@ -75,6 +75,28 @@ class ProfilAthleteTests(BaseAPITestCase):
         self.assertEqual(reponse.data['tournois'][0]['format'], '3x3')
         self.assertEqual(reponse.data['carriere']['matchs'], 2)  # le cumul global reste disponible
 
+    def test_numero_de_carte(self):
+        url = f'/api/athletes/{self.fiche.id}/'
+        # Par défaut : le numéro de son premier tournoi, pas celui du plus récent (#9)
+        data = self.client.get(url).data
+        self.assertEqual((data['numero_carte'], data['numero_carte_choisi']), (self.joueur.numero_maillot, False))
+
+        self.fiche.utilisateur = self.intrus
+        self.fiche.save()
+        self.client.force_authenticate(self.intrus)
+        reponse = self.client.put(f'{url}numero-carte/', {'numero_carte': 7}, format='json')
+        self.assertEqual((reponse.data['numero_carte'], reponse.data['numero_carte_choisi']), (7, True))
+        # Indépendant des numéros par tournoi : 7 est pris par un adversaire, et changer un maillot n'y touche pas
+        self.ailleurs.numero_maillot = 42
+        self.ailleurs.save()
+        self.assertEqual(self.client.get(url).data['numero_carte'], 7)
+        self.assertEqual(self.client.put(f'{url}numero-carte/', {'numero_carte': 100}, format='json').status_code, 400)
+        reponse = self.client.put(f'{url}numero-carte/', {'numero_carte': None}, format='json')
+        self.assertEqual((reponse.data['numero_carte'], reponse.data['numero_carte_choisi']), (self.joueur.numero_maillot, False))
+
+        self.client.force_authenticate(self.orga)  # organisateur, pas le joueur
+        self.assertEqual(self.client.put(f'{url}numero-carte/', {'numero_carte': 3}, format='json').status_code, 403)
+
     def test_stats_du_match_menent_au_profil(self):
         reponse = self.client.get(f'/api/matchs/{self.match.id}/')
         athletes = {s['joueur']: s['athlete'] for s in reponse.data['statistiques']}

@@ -136,6 +136,11 @@ def profil_athlete(athlete, photo_url=None):
         'nom': athlete.nom,
         'photo': photo_url,
         'postes': athlete.postes,
+        # Choisi par le joueur, sinon le numéro de son premier tournoi (la liste va du plus récent au plus ancien)
+        'numero_carte': athlete.numero_carte if athlete.numero_carte is not None else (
+            tournois[-1]['numero'] if tournois else None
+        ),
+        'numero_carte_choisi': athlete.numero_carte is not None,
         'compte_verifie': athlete.utilisateur_id is not None,  # le joueur a relié son compte
         'carriere': carriere,
         'carriere_par_format': carriere_par_format,

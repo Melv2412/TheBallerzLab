@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   changerNumeroAthlete,
+  changerNumeroCarte,
   changerPostesAthlete,
   envoyerPhotoAthlete,
   getAthlete,
@@ -165,6 +166,84 @@ function Postes({ profil, modifiable, onChange }) {
   );
 }
 
+// Numéro de la carte du profil : celui du premier tournoi tant que le joueur n'en a pas choisi un.
+// Sans lien avec les numéros par tournoi (qui dépendent des numéros déjà pris dans chaque équipe)
+function NumeroCarte({ profil, onChange }) {
+  const [edition, setEdition] = useState(false);
+  const [valeur, setValeur] = useState(profil.numero_carte == null ? "" : String(profil.numero_carte));
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+
+  const envoyer = async (numero) => {
+    setEnvoi(true);
+    setErreur("");
+    try {
+      const { data } = await changerNumeroCarte(profil.id, numero);
+      onChange(data);
+      setEdition(false);
+    } catch (error) {
+      setErreur(messageErreur(error, "Impossible de changer le numéro de carte."));
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const enregistrer = (e) => {
+    e.preventDefault();
+    const numero = Number.parseInt(valeur, 10);
+    if (Number.isNaN(numero) || numero < 0 || numero > 99) {
+      setErreur("Le numéro doit être entre 0 et 99.");
+      return;
+    }
+    envoyer(numero);
+  };
+
+  const bouton = "text-[10px] font-black uppercase tracking-widest hover:underline disabled:opacity-50";
+
+  if (!edition) {
+    return (
+      <p className="text-sm text-gray-300 mt-1">
+        Numéro de carte : {profil.numero_carte ?? "aucun"}
+        {!profil.numero_carte_choisi && profil.numero_carte != null && <span className="text-gray-500"> (premier tournoi)</span>}
+        <button type="button" onClick={() => setEdition(true)} className={`ml-3 text-primary-orange ${bouton}`}>
+          Changer
+        </button>
+      </p>
+    );
+  }
+
+  return (
+    <form onSubmit={enregistrer} className="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+      <label htmlFor="numero-carte" className="text-sm text-gray-300">
+        Numéro de carte
+      </label>
+      <input
+        id="numero-carte"
+        type="number"
+        min="0"
+        max="99"
+        inputMode="numeric"
+        value={valeur}
+        onChange={(e) => setValeur(e.target.value)}
+        className="w-16 bg-white/5 border border-white/15 rounded-lg px-2 py-1 text-white text-sm"
+        autoFocus
+      />
+      <button type="submit" disabled={envoi} className={`text-primary-orange ${bouton}`}>
+        {envoi ? "…" : "OK"}
+      </button>
+      {profil.numero_carte_choisi && (
+        <button type="button" onClick={() => envoyer(null)} disabled={envoi} className={`text-gray-400 ${bouton}`}>
+          Reprendre celui du premier tournoi
+        </button>
+      )}
+      <button type="button" onClick={() => setEdition(false)} disabled={envoi} className={`text-gray-500 ${bouton}`}>
+        Annuler
+      </button>
+      {erreur && <span className="basis-full text-xs text-red-400">{erreur}</span>}
+    </form>
+  );
+}
+
 // Numéro du joueur dans l'équipe de ce tournoi : il le change lui-même s'il est libre dans l'effectif
 function Numero({ profil, tournoi, modifiable, onChange }) {
   const [edition, setEdition] = useState(false);
@@ -278,6 +357,7 @@ export default function ProfilAthlete() {
             </span>
           )}
           <Postes key={profil.postes?.join()} profil={profil} modifiable={monProfil} onChange={setProfil} />
+          {monProfil && <NumeroCarte key={profil.numero_carte} profil={profil} onChange={setProfil} />}
           <p className="text-sm text-gray-400 mt-1">
             {pluriel(carriere.tournois, "tournoi")} · {pluriel(carriere.matchs, "match")} joué{carriere.matchs > 1 ? "s" : ""}
           </p>

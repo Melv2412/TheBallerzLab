@@ -416,6 +416,11 @@ class PostesAthleteSerializer(serializers.Serializer):
         return sorted(set(postes), key=ordre.index)  # sans doublon, dans l'ordre du terrain
 
 
+class NumeroCarteSerializer(serializers.Serializer):
+    """Numéro de la carte du profil : 0 à 99, ou null pour reprendre celui du premier tournoi."""
+    numero_carte = serializers.IntegerField(min_value=0, max_value=99, allow_null=True)
+
+
 class NumeroJoueurSerializer(serializers.Serializer):
     """Nouveau numéro du joueur relié dans l'une de ses équipes."""
     joueur = serializers.IntegerField()
