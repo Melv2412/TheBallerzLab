@@ -197,7 +197,7 @@ function ListeTournois() {
         <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
         <div className="card-title-accent">
           <h1 className="text-4xl sm:text-5xl font-black italic tracking-tighter">
-            {user ? 'Mes Tournois' : 'Découvrir The Lab'}
+            {user ? 'Mes Tournois' : 'Découvrir The Ballerz Lab'}
           </h1>
           <p className="text-gray-400 text-sm font-bold uppercase tracking-widest mt-1">
             {user ? 'Saison 2026 • Vos compétitions' : 'Saison 2026 • Tout l\'agenda basket'}

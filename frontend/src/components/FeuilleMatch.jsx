@@ -122,7 +122,7 @@ function FeuilleMatch() {
       <article className="bg-white text-black rounded-xl p-6 sm:p-10 print:p-0 print:rounded-none shadow-2xl print:shadow-none">
         <header className="flex flex-wrap justify-between items-start gap-4 border-b-2 border-black pb-4 mb-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Feuille de match · THE LAB</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Feuille de match · The Ballerz Lab</p>
             <h1 className="text-2xl font-black uppercase">{match.tournoi_nom}</h1>
             <p className="text-sm text-gray-600">
               {PHASES[match.phase] || match.phase}

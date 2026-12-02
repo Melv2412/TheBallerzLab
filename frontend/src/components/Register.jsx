@@ -57,7 +57,7 @@ function Register() {
   return (
     <CarteAuth
       auth={auth}
-      titre={<>JOIN <span className="text-primary-orange">THE LAB</span></>}
+      titre={<>JOIN THE BALLERZ <span className="text-primary-orange">LAB</span></>}
       sousTitre={SOUS_TITRES[auth.mode]}
       erreur={error}
       bas={<>Déjà un compte ? <LienAuth to={auth.lien('login')}>Se connecter</LienAuth></>}

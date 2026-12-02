@@ -194,7 +194,7 @@ function DetailTournoi() {
                 libelle="📲 Partager"
                 className="px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all font-black uppercase text-xs tracking-widest"
                 titre={tournoi.nom}
-                texte="Classement, matchs et stats en direct sur THE LAB"
+                texte="Classement, matchs et stats en direct sur The Ballerz Lab"
                 chemin={`/tournoi/${tournoi.slug}`}
                 prive={tournoi.prive}
               />

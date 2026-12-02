@@ -25,8 +25,8 @@ from .organisateurs import GROUPE_DEMANDES, GROUPE_ORGANISATEURS
 
 admin.site.unregister(User)
 
-admin.site.site_header = "THE LAB · Administration"
-admin.site.site_title = "THE LAB Admin"
+admin.site.site_header = "The Ballerz Lab · Administration"
+admin.site.site_title = "The Ballerz Lab Admin"
 admin.site.index_title = "Tableau de bord"
 admin.site.index_template = 'admin/thelab_index.html'
 

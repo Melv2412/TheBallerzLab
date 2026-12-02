@@ -76,11 +76,13 @@ export const imageResultat = (match) => {
 
   ctx.font = "italic 900 44px system-ui, sans-serif";
   ctx.fillStyle = "#fff";
-  ctx.textAlign = "right";
-  ctx.fillText("THE ", cote / 2 + 10, 1020);
-  ctx.fillStyle = ORANGE;
+  // « THE BALLERZ » en blanc, « LAB » en orange, l'ensemble centré
+  const debut = "THE BALLERZ ";
+  const x = (cote - ctx.measureText(debut + "LAB").width) / 2;
   ctx.textAlign = "left";
-  ctx.fillText("LAB", cote / 2 + 10, 1020);
+  ctx.fillText(debut, x, 1020);
+  ctx.fillStyle = ORANGE;
+  ctx.fillText("LAB", x + ctx.measureText(debut).width, 1020);
 
   return new Promise((resoudre) => canvas.toBlob(resoudre, "image/png"));
 };
