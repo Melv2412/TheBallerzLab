@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../api';
 import { useAuth } from '../AuthContext';
 import { CarteAuth, Champ, LienAuth } from './auth/CarteAuth';
 import { useModeAuth } from './auth/useModeAuth';
+import { AGE_MINIMUM } from './legal/legal';
 
 const SOUS_TITRES = {
   orga: 'Créer et gérer tes tournois',
@@ -15,7 +16,9 @@ function Register() {
     username: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    ageMinimum: false,
+    accepteConditions: false,
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,6 +26,7 @@ function Register() {
   const { login } = useAuth();
   const auth = useModeAuth('register');
   const changer = (champ) => (e) => setFormData({ ...formData, [champ]: e.target.value });
+  const cocher = (champ) => (e) => setFormData({ ...formData, [champ]: e.target.checked });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,6 +44,8 @@ function Register() {
         email: formData.email,
         password: formData.password,
         type: auth.mode, // 'orga' : demande de validation organisateur
+        age_minimum: formData.ageMinimum,
+        accepte_conditions: formData.accepteConditions,
       });
       // Connexion directe, puis retour à l'invitation si on en vient
       await login({ username: formData.username, password: formData.password });
@@ -93,7 +99,7 @@ function Register() {
           placeholder="••••••••"
           required
         />
-        <div className="pb-4">
+        <div>
           <Champ
             theme={auth.theme}
             label="Confirmer le mot de passe"
@@ -104,6 +110,21 @@ function Register() {
             placeholder="••••••••"
             required
           />
+        </div>
+        <div className={`space-y-3 pb-4 text-xs font-bold ${auth.theme.sousTitre}`}>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" required checked={formData.ageMinimum} onChange={cocher('ageMinimum')} className="mt-0.5 w-4 h-4 accent-primary-orange shrink-0" />
+            <span>J'ai au moins {AGE_MINIMUM} ans</span>
+          </label>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" required checked={formData.accepteConditions} onChange={cocher('accepteConditions')} className="mt-0.5 w-4 h-4 accent-primary-orange shrink-0" />
+            <span>
+              J'accepte les{' '}
+              <Link to="/cgu" target="_blank" className="text-primary-orange hover:underline">conditions d'utilisation</Link>
+              {' '}et la{' '}
+              <Link to="/confidentialite" target="_blank" className="text-primary-orange hover:underline">politique de confidentialité</Link>
+            </span>
+          </label>
         </div>
         <button type="submit" disabled={loading} className="w-full btn-basketball py-4 text-sm tracking-widest">
           {loading ? 'INSCRIPTION...' : 'CRÉER MON COMPTE'}

@@ -13,12 +13,53 @@ def reglement_par_defaut():
     return dict(regles.FIBA)
 
 
+class Competition(models.Model):
+    """
+    Compétition qui revient chaque année ou chaque saison : ses tournois en sont les éditions (voir editions.py).
+    Supprimer la compétition ne supprime aucun tournoi.
+    """
+    nom = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=250, unique=True, blank=True)
+    organisateur = models.ForeignKey(
+        User, on_delete=models.SET_NULL, related_name='competitions', null=True, blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Compétition"
+        verbose_name_plural = "Compétitions"
+        ordering = ['nom']
+        constraints = [
+            models.UniqueConstraint(Lower('nom'), 'organisateur', name='competition_nom_unique_par_organisateur'),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.nom)[:240] or 'competition'
+            if base.isdigit():
+                base = f'competition-{base}'
+            slug, i = base, 2
+            while Competition.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base}-{i}'
+                i += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nom
+
+
 class Tournoi(models.Model):
     """Modèle représentant un tournoi de basket."""
     nom = models.CharField(max_length=200)  # unique par organisateur (voir Meta) ; le slug reste unique
     slug = models.SlugField(max_length=250, unique=True, blank=True)
     # Compte supprimé : le tournoi reste, sans organisateur (il passe alors au staff)
     organisateur = models.ForeignKey(User, on_delete=models.SET_NULL, related_name='tournois_crees', null=True, blank=True)
+    # Édition d'une compétition (« 2026 », « Saison 2 »…) : vide pour un tournoi isolé
+    competition = models.ForeignKey(
+        Competition, on_delete=models.SET_NULL, related_name='editions', null=True, blank=True,
+    )
+    edition = models.CharField(max_length=50, blank=True, default='', db_default='')
     # Date de mise à la corbeille : le tournoi est alors masqué partout (voir corbeille.py)
     supprime_le = models.DateTimeField(null=True, blank=True, db_index=True, editable=False)
     # Privé : visible par son organisateur et le staff ; les liens d'invitation restent actifs
@@ -564,3 +605,21 @@ class ModificationSupport(models.Model):
 
     def __str__(self):
         return f"{self.auteur_nom} · {self.methode} {self.chemin}"
+
+
+class AcceptationConditions(models.Model):
+    """
+    Preuve de l'acceptation des CGU et de la politique de confidentialité à l'inscription (voir comptes.py),
+    avec la déclaration d'âge minimum. Supprimée avec le compte.
+    """
+    utilisateur = models.OneToOneField(User, on_delete=models.CASCADE, related_name='acceptation_conditions')
+    version = models.CharField(max_length=20)
+    age_minimum = models.PositiveSmallIntegerField()
+    accepte_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Acceptation des conditions"
+        verbose_name_plural = "Acceptations des conditions"
+
+    def __str__(self):
+        return f"{self.utilisateur_id} · version {self.version}"

@@ -11,8 +11,10 @@ from . import organisateurs
 from . import reglement as regles
 from .athletes import ConflitAthlete, fusionner
 from .models import (
+    AcceptationConditions,
     ActionMatch,
     Athlete,
+    Competition,
     DemandeEquipe,
     Equipe,
     Joueur,
@@ -335,3 +337,30 @@ class ModificationSupportAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(AcceptationConditions)
+class AcceptationConditionsAdmin(admin.ModelAdmin):
+    """Preuve de l'acceptation des CGU à l'inscription (version et âge déclaré), en lecture seule."""
+    list_display = ['utilisateur', 'version', 'age_minimum', 'accepte_le']
+    list_filter = ['version']
+    search_fields = ['utilisateur__username', 'utilisateur__email']
+    date_hierarchy = 'accepte_le'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Competition)
+class CompetitionAdmin(admin.ModelAdmin):
+    """Compétitions et leurs éditions (les tournois rangés dedans)."""
+    list_display = ['nom', 'organisateur', 'nb_editions', 'created_at']
+    search_fields = ['nom', 'organisateur__username']
+    readonly_fields = ['slug']
+
+    @admin.display(description="Éditions")
+    def nb_editions(self, obj):
+        return obj.editions.count()

@@ -23,6 +23,7 @@ import { BandeauCloture, ModalCloture } from "./tournoi/ClotureTournoi";
 import { RappelMatchsOublies } from "./tournoi/RappelMatchsOublies";
 import { useRetours } from "./retours/contexte";
 import { BoutonPartage } from "./partage/ModalPartage";
+import { ModalNouvelleEdition } from "./competition/ModalNouvelleEdition";
 
 function DetailTournoi() {
   const { user } = useAuth();
@@ -43,6 +44,10 @@ function DetailTournoi() {
   );
 
   const isOwner = Boolean(tournoi) && peutEditer(user, tournoi.organisateur, tournoi.cloture_le);
+  // Même règle que le serveur : l'organisateur, ou le staff pour un tournoi sans organisateur (même clôturé)
+  const peutCreerEdition =
+    Boolean(tournoi && user?.id) &&
+    (tournoi.organisateur === user.id || (tournoi.organisateur == null && Boolean(user.is_staff)));
 
   const apresConfirmation = (message, action, libelleOk = "Supprimer", danger = true) => async (id) => {
     if (!(await confirmer({ message, libelleOk, danger }))) return;
@@ -181,6 +186,15 @@ function DetailTournoi() {
                   {new Date(tournoi.date_debut).toLocaleDateString("fr-FR")} —{" "}
                   {new Date(tournoi.date_fin).toLocaleDateString("fr-FR")}
                 </p>
+                {tournoi.competition_slug && (
+                  <Link
+                    to={`/competition/${tournoi.competition_slug}`}
+                    className="text-xs font-black uppercase tracking-widest text-primary-orange hover:underline"
+                  >
+                    {tournoi.competition_nom}
+                    {tournoi.edition && ` · ${tournoi.edition}`} →
+                  </Link>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap gap-3 sm:gap-4">
@@ -190,6 +204,14 @@ function DetailTournoi() {
               >
                 Rapport PDF
               </button>
+              {peutCreerEdition && (
+                <button
+                  onClick={() => setModale({ type: "edition" })}
+                  className="px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all font-black uppercase text-xs tracking-widest"
+                >
+                  Nouvelle édition
+                </button>
+              )}
               <BoutonPartage
                 libelle="📲 Partager"
                 className="px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all font-black uppercase text-xs tracking-widest"
@@ -300,6 +322,7 @@ function DetailTournoi() {
       {modale?.type === "cloture" && (
         <ModalCloture tournoi={tournoi} matchs={matchs} onFermer={() => setModale(null)} onCloture={apresCloture} />
       )}
+      {modale?.type === "edition" && <ModalNouvelleEdition tournoi={tournoi} onFermer={() => setModale(null)} />}
       {modale?.type === "equipe" && (
         <ModalEquipe
           tournoi={tournoi}

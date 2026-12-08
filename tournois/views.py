@@ -19,7 +19,9 @@ from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 
 from . import (
     cloture,
+    comptes,
     corbeille,
+    editions,
     forfaits,
     inscription_equipes,
     invitations,
@@ -31,7 +33,7 @@ from . import (
 from . import reglement as regles
 from .athletes import chercher_par_email
 from .carriere import profil_athlete
-from .models import Athlete, DemandeEquipe, Equipe, Joueur, Match, StatistiqueJoueur, Tournoi
+from .models import Athlete, Competition, DemandeEquipe, Equipe, Joueur, Match, StatistiqueJoueur, Tournoi
 from .organisateurs import est_organisateur_valide, limite_tournois_atteinte, nb_tournois_actifs
 from .phases_finales import (
     departager_qualification,
@@ -43,6 +45,7 @@ from .phases_finales import (
 from .presences import enregistrer_presences, presences_du_match
 from .serializers import (
     ActionMatchSerializer,
+    CompetitionSerializer,
     EquipeSerializer,
     ForfaitSerializer,
     JoueurSerializer,
@@ -261,6 +264,70 @@ class UserViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         organisateurs.demander_validation(request.user)
         return self.me(request)
 
+    @action(
+        detail=False, methods=['post'], permission_classes=[permissions.IsAuthenticated],
+        throttle_classes=[ScopedRateThrottle], throttle_scope='connexion',
+    )
+    def supprimer_compte(self, request):
+        """Le titulaire supprime son compte, après avoir retapé son mot de passe (voir comptes.py)."""
+        user = request.user
+        if not user.check_password(request.data.get('password') or ''):
+            raise ValidationError({'password': "Mot de passe incorrect."})
+        if user.is_superuser:
+            raise PermissionDenied("Un compte administrateur ne peut pas être supprimé depuis l'application.")
+        comptes.supprimer_compte(user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CompetitionViewSet(viewsets.ModelViewSet):
+    """
+    Compétitions : la page publique (éditions, palmarès, stats cumulées) et, pour l'organisateur, la liste des
+    siennes, le renommage et la suppression (les tournois restent, sans compétition).
+    """
+    serializer_class = CompetitionSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    lookup_field = 'slug'
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        if self.action == 'list':
+            user = self.request.user
+            return Competition.objects.filter(organisateur=user) if user.is_authenticated else Competition.objects.none()
+        return Competition.objects.all()
+
+    def get_object(self):
+        competition = super().get_object()
+        user = self.request.user
+        if self.request.method not in permissions.SAFE_METHODS and not (
+            user.is_authenticated and (
+                competition.organisateur_id == user.id or (competition.organisateur_id is None and user.is_staff)
+            )
+        ):
+            raise PermissionDenied("Cette compétition appartient à un autre organisateur.")
+        return competition
+
+    def perform_create(self, serializer):
+        if not est_organisateur_valide(self.request.user):
+            raise PermissionDenied("Ton compte organisateur est en attente de validation par l'équipe THE LAB.")
+        serializer.save(organisateur=self.request.user)
+
+    def retrieve(self, request, *args, **kwargs):
+        competition = self.get_object()
+        user = request.user
+        visibles = editions.editions_visibles(competition, filtre_visibles(user))
+        est_organisateur = user.is_authenticated and competition.organisateur_id == user.id
+        if not visibles and not est_organisateur:
+            raise NotFound()
+        page = editions.page_competition(competition, visibles, timezone.localdate())
+        page['peut_modifier'] = est_organisateur or bool(user.is_authenticated and user.is_staff)
+        if est_organisateur:
+            # Tournois de l'organisateur à ranger dans la compétition (anciennes éditions)
+            page['tournois_ajoutables'] = list(
+                user.tournois_crees.filter(competition__isnull=True, supprime_le__isnull=True)
+                .order_by('-date_debut').values('slug', 'nom', 'date_debut')
+            )
+        return Response(page)
+
 
 class TournoiViewSet(viewsets.ModelViewSet):
     """ViewSet pour gérer les tournois."""
@@ -270,12 +337,17 @@ class TournoiViewSet(viewsets.ModelViewSet):
     filter_backends = [filters.SearchFilter]
     search_fields = ['nom']
     ACTIONS_CORBEILLE = ('restaurer', 'supprimer_definitivement')
-    ACTIONS_SI_CLOTURE = ('destroy', *ACTIONS_CORBEILLE)
+    ACTIONS_SI_CLOTURE = ('destroy', 'nouvelle_edition', *ACTIONS_CORBEILLE)
+    # Réglages qui changent encore une fois le tournoi clôturé (rien qui touche aux matchs)
+    CHAMPS_SI_CLOTURE = {'prive', 'competition', 'edition'}
 
     def permis_si_cloture(self, request):
-        """Un tournoi clôturé peut encore être supprimé, ou passer de public à privé et inversement."""
+        """
+        Un tournoi clôturé peut encore être supprimé, servir de base à une nouvelle édition, passer de public
+        à privé et inversement, ou être rangé dans une compétition.
+        """
         return self.action in self.ACTIONS_SI_CLOTURE or (
-            self.action == 'partial_update' and list(request.data) == ['prive']
+            self.action == 'partial_update' and bool(request.data) and set(request.data) <= self.CHAMPS_SI_CLOTURE
         )
 
     def get_queryset(self):
@@ -284,7 +356,7 @@ class TournoiViewSet(viewsets.ModelViewSet):
         # Les compteurs sont calculés par la base en une seule requête
         return Tournoi.objects.filter(
             filtre_visibles(self.request.user), supprime_le__isnull=hors_corbeille,
-        ).select_related('organisateur').annotate(
+        ).select_related('organisateur', 'competition').annotate(
             nb_equipes=Count('equipes', distinct=True),
             nb_matchs=Count('matchs', distinct=True),
         ).order_by(*Tournoi._meta.ordering)  # ordering du Meta ignoré avec annotate()
@@ -310,6 +382,34 @@ class TournoiViewSet(viewsets.ModelViewSet):
             )})
         # L'organisateur est l'utilisateur connecté
         serializer.save(organisateur=user)
+
+    @action(detail=True, methods=['post'])
+    def nouvelle_edition(self, request, slug=None):
+        """
+        Crée l'édition suivante : mêmes règlement, phases et carte, et si `copier_equipes` mêmes équipes et
+        effectifs. Le tournoi source devient une édition de sa compétition (créée à son nom au besoin).
+        """
+        source = self.get_object()
+        if source.organisateur_id not in (None, request.user.id):
+            raise PermissionDenied("Seul l'organisateur du tournoi peut en créer une nouvelle édition.")
+        donnees = {
+            'nom': request.data.get('nom', ''),
+            'date_debut': request.data.get('date_debut'),
+            'date_fin': request.data.get('date_fin'),
+            'edition': request.data.get('edition', ''),
+            'reglement': source.reglement,
+            **{champ: getattr(source, champ) for champ in editions.CHAMPS_COPIES},
+        }
+        serializer = self.get_serializer(data=donnees)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            competition = editions.competition_de(source, request.data.get('competition_nom'))
+            self.perform_create(serializer)
+            nouveau = serializer.instance
+            nouveau.competition = competition
+            nouveau.save(update_fields=['competition', 'updated_at'])
+            editions.copier_vers(source, nouveau, str(request.data.get('copier_equipes', '')).lower() in ('true', '1'))
+        return Response(TournoiSerializer(nouveau, context=self.get_serializer_context()).data, status=status.HTTP_201_CREATED)
 
     def _verifier_confirmation(self, request, tournoi):
         saisie = request.data.get('confirmation') if isinstance(request.data, dict) else None

@@ -69,6 +69,7 @@ class UtilisateursTests(BaseAPITestCase):
     def test_inscription_possible(self):
         reponse = self.client.post('/api/users/', {
             'username': 'nouveau', 'email': 'n@example.com', 'password': 'motdepasse-solide-42',
+            'age_minimum': True, 'accepte_conditions': True,
         })
         self.assertEqual(reponse.status_code, status.HTTP_201_CREATED)
         self.assertNotIn('password', reponse.data)

@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     AthleteViewSet,
+    CompetitionViewSet,
     DemandeEquipeViewSet,
     EquipeViewSet,
     InscriptionViewSet,
@@ -20,6 +21,7 @@ from .views import (
 
 router = DefaultRouter()
 router.register(r'tournois', TournoiViewSet, basename='tournoi')
+router.register(r'competitions', CompetitionViewSet, basename='competition')
 router.register(r'equipes', EquipeViewSet, basename='equipe')
 router.register(r'joueurs', JoueurViewSet, basename='joueur')
 router.register(r'athletes', AthleteViewSet, basename='athlete')

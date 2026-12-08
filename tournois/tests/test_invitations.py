@@ -140,7 +140,7 @@ class InvitationsTests(BaseAPITestCase):
 
 class InscriptionEmailTests(BaseAPITestCase):
     def test_email_obligatoire_et_unique(self):
-        donnees = {'username': 'x', 'password': 'motdepasse-solide-42'}
+        donnees = {'username': 'x', 'password': 'motdepasse-solide-42', 'age_minimum': True, 'accepte_conditions': True}
         self.assertIn('email', self.client.post('/api/users/', donnees).data)
         User.objects.create_user('y', email='deja@exemple.fr')
         reponse = self.client.post('/api/users/', {**donnees, 'email': 'DEJA@exemple.fr'})

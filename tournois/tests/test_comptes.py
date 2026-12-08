@@ -21,7 +21,8 @@ def image(nom='photo.gif'):
 
 class TypesDeCompteTests(BaseAPITestCase):
     def inscrire(self, **extra):
-        donnees = {'username': 'nouveau', 'email': 'nouveau@exemple.fr', 'password': 'motdepasse-solide-42', **extra}
+        donnees = {'username': 'nouveau', 'email': 'nouveau@exemple.fr', 'password': 'motdepasse-solide-42',
+                    'age_minimum': True, 'accepte_conditions': True, **extra}
         self.assertEqual(self.client.post('/api/users/', donnees).status_code, status.HTTP_201_CREATED)
         return User.objects.get(username='nouveau')
 
@@ -42,6 +43,7 @@ class TypesDeCompteTests(BaseAPITestCase):
     def test_type_invalide_refuse(self):
         reponse = self.client.post('/api/users/', {
             'username': 'x', 'email': 'x@exemple.fr', 'password': 'motdepasse-solide-42', 'type': 'admin',
+            'age_minimum': True, 'accepte_conditions': True,
         })
         self.assertEqual(reponse.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('type', reponse.data)

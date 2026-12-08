@@ -5,10 +5,21 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from . import athletes, forfaits, organisateurs, protections
+from . import athletes, comptes, forfaits, organisateurs, protections
 from . import reglement as regles
 from .journal import TYPES_ANNULABLES
-from .models import POSTES, ActionMatch, Athlete, Equipe, Joueur, Match, StatistiqueJoueur, Tournoi
+from .models import (
+    POSTES,
+    AcceptationConditions,
+    ActionMatch,
+    Athlete,
+    Competition,
+    Equipe,
+    Joueur,
+    Match,
+    StatistiqueJoueur,
+    Tournoi,
+)
 from .phases_finales import (
     ACTIVATION,
     LIBELLES,
@@ -42,10 +53,13 @@ class UserSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(required=True, allow_blank=False)
     # Mode choisi à l'inscription : « orga » = demande de validation organisateur
     type = serializers.ChoiceField(choices=['orga', 'joueur'], default='joueur', write_only=True)
+    # Cases à cocher de l'inscription : âge minimum déclaré, CGU et politique de confidentialité acceptées
+    age_minimum = serializers.BooleanField(write_only=True)
+    accepte_conditions = serializers.BooleanField(write_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'password', 'type']
+        fields = ['id', 'username', 'email', 'password', 'type', 'age_minimum', 'accepte_conditions']
         extra_kwargs = {'password': {'write_only': True}}
 
     def validate_email(self, email):
@@ -58,15 +72,49 @@ class UserSerializer(serializers.ModelSerializer):
         validate_password(value)
         return value
 
+    def validate_age_minimum(self, valeur):
+        if not valeur:
+            raise serializers.ValidationError(f"Il faut avoir au moins {comptes.AGE_MINIMUM} ans pour créer un compte.")
+        return valeur
+
+    def validate_accepte_conditions(self, valeur):
+        if not valeur:
+            raise serializers.ValidationError(
+                "Accepte les conditions d'utilisation et la politique de confidentialité pour créer un compte.",
+            )
+        return valeur
+
+    @transaction.atomic
     def create(self, validated_data):
         user = User.objects.create_user(
             username=validated_data['username'],
             email=validated_data['email'],
             password=validated_data['password']
         )
+        AcceptationConditions.objects.create(
+            utilisateur=user, version=comptes.VERSION_CONDITIONS, age_minimum=comptes.AGE_MINIMUM,
+        )
         if validated_data.get('type') == 'orga':
             organisateurs.demander_validation(user)
         return user
+
+
+class CompetitionSerializer(serializers.ModelSerializer):
+    """Compétition (nom seulement) ; sa page complète est calculée par editions.page_competition."""
+    class Meta:
+        model = Competition
+        fields = ['id', 'nom', 'slug', 'organisateur']
+        read_only_fields = ['slug', 'organisateur']
+
+    def validate_nom(self, nom):
+        nom = nom.strip()
+        organisateur = self.instance.organisateur if self.instance else self.context['request'].user
+        doublons = Competition.objects.filter(organisateur=organisateur, nom__iexact=nom)
+        if self.instance is not None:
+            doublons = doublons.exclude(pk=self.instance.pk)
+        if doublons.exists():
+            raise serializers.ValidationError("Tu as déjà une compétition avec ce nom.")
+        return nom
 
 
 class TournoiSerializer(serializers.ModelSerializer):
@@ -87,6 +135,12 @@ class TournoiSerializer(serializers.ModelSerializer):
     carte_image = serializers.ImageField(required=False, allow_null=True, validators=[valider_taille_image])
     # Tournoi clôturé : vainqueur de la finale, pour son logo sur la carte
     champion = serializers.SerializerMethodField()
+    # Édition d'une compétition (voir editions.py) : seulement une compétition du même organisateur
+    competition = serializers.PrimaryKeyRelatedField(
+        queryset=Competition.objects.all(), required=False, allow_null=True,
+    )
+    competition_nom = serializers.CharField(source='competition.nom', read_only=True, default=None)
+    competition_slug = serializers.CharField(source='competition.slug', read_only=True, default=None)
 
     class Meta:
         model = Tournoi
@@ -95,7 +149,7 @@ class TournoiSerializer(serializers.ModelSerializer):
             'equipes_count', 'matchs_count',
             'has_8emes', 'has_quarts', 'has_demis', 'has_finale', 'reglement', 'reglement_type',
             'inscriptions_ouvertes', 'code_inscription', 'prive', 'cloture_le',
-            'carte_couleur', 'carte_image', 'champion',
+            'carte_couleur', 'carte_image', 'champion', 'competition', 'competition_nom', 'competition_slug', 'edition',
             'victoires_requises_8eme', 'victoires_requises_quart', 'victoires_requises_demi', 'victoires_requises_finale',
             'created_at', 'updated_at'
         ]
@@ -120,6 +174,20 @@ class TournoiSerializer(serializers.ModelSerializer):
         if equipe is None:
             return None
         return {'id': equipe.id, 'nom': equipe.nom, 'logo': url_image(self.context.get('request'), equipe.logo)}
+
+    def validate_competition(self, competition):
+        if competition is None:
+            return None
+        if self.instance is not None:
+            organisateur_id = self.instance.organisateur_id
+        else:
+            organisateur_id = getattr(getattr(self.context.get('request'), 'user', None), 'id', None)
+        if competition.organisateur_id != organisateur_id:
+            raise serializers.ValidationError("Cette compétition appartient à un autre organisateur.")
+        return competition
+
+    def validate_edition(self, edition):
+        return edition.strip()
 
     def validate_reglement(self, valeur):
         # Modification partielle possible : les réglages absents gardent leur valeur actuelle

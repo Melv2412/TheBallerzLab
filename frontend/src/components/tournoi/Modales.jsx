@@ -206,6 +206,15 @@ export function ModalJoueur({ equipeId, joueur, onFermer, onEnregistre }) {
         <div>
           <label className={etiquette}>Photo du Joueur</label>
           <ZoneImage fichier={photo} onChange={setPhoto} icone="📸" />
+          {photo instanceof File && (
+            // Droit à l'image : la photo est publique sur le site (voir la politique de confidentialité)
+            <label className="mt-3 flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
+              <input type="checkbox" required className="mt-0.5 accent-primary-orange" />
+              <span>
+                Le joueur est d'accord pour que sa photo soit publiée (s'il a moins de 18 ans, un parent l'est aussi).
+              </span>
+            </label>
+          )}
         </div>
         <Boutons valider={joueur ? "Sauvegarder" : "Ajouter le Joueur"} fermer="Annuler" onFermer={onFermer} />
       </form>

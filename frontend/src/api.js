@@ -99,6 +99,7 @@ export const login = (credentials) => api.post('/token/', credentials)
 export const register = (userData) => api.post('/users/', userData)
 export const getMe = () => api.get('/users/me/')
 export const devenirOrganisateur = () => api.post('/users/devenir_organisateur/')
+export const supprimerCompte = (password) => api.post('/users/supprimer_compte/', { password })
 // Révoque le refresh token côté serveur (best effort : la déconnexion locale a lieu quoi qu'il arrive)
 export const revoquerSession = (refresh) => axios.post(`${API_BASE_URL}/token/blacklist/`, { refresh })
 
@@ -121,6 +122,11 @@ export const updateTournoi = (slug, data) => api.patch(`/tournois/${slug}/`, dat
 // Tournoi en vedette de l'accueil (et son match en direct ou le dernier joué) ; `garder` = slug déjà tiré
 export const getTournoiVedette = (garder) => api.get('/tournois/vedette/', { params: garder ? { garder } : {} })
 export const deleteTournoi = (slug, confirmation) => api.delete(`/tournois/${slug}/`, { data: { confirmation } })
+// Compétitions : un tournoi qui revient chaque année est une édition de sa compétition
+export const getCompetition = (slug) => api.get(`/competitions/${slug}/`)
+export const updateCompetition = (slug, data) => api.patch(`/competitions/${slug}/`, data)
+export const deleteCompetition = (slug) => api.delete(`/competitions/${slug}/`)
+export const nouvelleEdition = (slug, data) => api.post(`/tournois/${slug}/nouvelle_edition/`, data)
 export const getApercuSuppression = (slug) => api.get(`/tournois/${slug}/apercu_suppression/`)
 export const getCorbeille = () => api.get('/corbeille/')
 export const restaurerTournoi = (slug) => api.post(`/tournois/${slug}/restaurer/`)

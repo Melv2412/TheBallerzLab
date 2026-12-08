@@ -84,6 +84,10 @@ export default function MonProfil() {
         <TypeDeCompte user={user} />
       </section>
 
+      <Link to="/mon-compte" className="block text-xs font-bold text-gray-400 hover:text-primary-orange">
+        Mon compte : documents légaux, suppression du compte
+      </Link>
+
       <Link to="/" className="inline-block text-xs font-black uppercase tracking-widest text-gray-400 hover:text-primary-orange">
         ← Retour aux tournois
       </Link>
