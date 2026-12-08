@@ -5,6 +5,7 @@ import { usePresets } from "../reglement/presets";
 import { PHASES, erreurPhases, phasesCommencees, pointsVerrouilles } from "./phases";
 import { useRetours } from "../retours/contexte";
 import { ReglageCarte } from "./ReglageCarte";
+import { CoOrganisateurs } from "./CoOrganisateurs";
 
 const formulaireDepuis = (tournoi) => ({
   has_8emes: tournoi.has_8emes,
@@ -18,7 +19,7 @@ const formulaireDepuis = (tournoi) => ({
   victoires_requises_finale: tournoi.victoires_requises_finale || 1,
 });
 
-export function OngletParametres({ tournoi, matchs, recharger }) {
+export function OngletParametres({ tournoi, matchs, recharger, estProprietaire }) {
   const [form, setForm] = useState(() => formulaireDepuis(tournoi));
   const [enregistrement, setEnregistrement] = useState(false);
   const presets = usePresets();
@@ -85,6 +86,9 @@ export function OngletParametres({ tournoi, matchs, recharger }) {
       <h2 className="text-2xl sm:text-4xl font-black italic mb-8 card-title-accent uppercase">Paramètres du Tournoi</h2>
       <div className="mb-8">
         <ReglageCarte tournoi={tournoi} recharger={recharger} />
+      </div>
+      <div className="mb-8">
+        <CoOrganisateurs tournoi={tournoi} estProprietaire={estProprietaire} recharger={recharger} />
       </div>
       <form onSubmit={enregistrer} className="space-y-8">
         <div className="border-b border-white/5 pb-6">

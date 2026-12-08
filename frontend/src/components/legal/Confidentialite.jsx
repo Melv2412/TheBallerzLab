@@ -55,7 +55,7 @@ export default function Confidentialite() {
         <Liste
           elements={[
             "Tout le monde : les noms, numéros, photos, postes et stats des joueurs des tournois publics, et leurs profils.",
-            "L'organisateur du tournoi : en plus, l'email des joueurs qu'il a saisi.",
+            "L'organisateur du tournoi et ses co-organisateurs : en plus, l'email des joueurs saisi par l'organisateur.",
             "Toi et les administrateurs seulement : l'email de ton compte.",
           ]}
         />

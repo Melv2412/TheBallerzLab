@@ -60,6 +60,9 @@ class Tournoi(models.Model):
         Competition, on_delete=models.SET_NULL, related_name='editions', null=True, blank=True,
     )
     edition = models.CharField(max_length=50, blank=True, default='', db_default='')
+    # Co-organisateurs : gèrent le tournoi comme l'organisateur (équipes, joueurs, matchs, stats, réglages), sauf le
+    # supprimer, le clôturer, en créer une nouvelle édition et gérer les co-organisateurs (voir co_organisateurs.py)
+    co_organisateurs = models.ManyToManyField(User, related_name='tournois_co_organises', blank=True)
     # Date de mise à la corbeille : le tournoi est alors masqué partout (voir corbeille.py)
     supprime_le = models.DateTimeField(null=True, blank=True, db_index=True, editable=False)
     # Privé : visible par son organisateur et le staff ; les liens d'invitation restent actifs
@@ -586,21 +589,23 @@ class ActionMatch(models.Model):
 
 class ModificationSupport(models.Model):
     """
-    Trace d'une modification faite par un administrateur en mode support sur un tournoi qui n'est pas le sien
-    (voir support.py). Les noms sont copiés : la trace reste lisible si le compte ou le tournoi disparaît.
+    Trace d'une modification faite sur un tournoi qui n'est pas le sien : par un administrateur en mode support
+    (voir support.py) ou par un co-organisateur (voir co_organisateurs.py). Les noms sont copiés : la trace reste lisible si le compte ou le tournoi disparaît.
     """
     auteur = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     auteur_nom = models.CharField(max_length=150)
     tournoi = models.ForeignKey(Tournoi, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     tournoi_nom = models.CharField(max_length=200)
+    MOTIFS = [('support', 'Mode support'), ('co_organisateur', 'Co-organisateur')]
+    motif = models.CharField(max_length=20, choices=MOTIFS, default='support', db_default='support')
     methode = models.CharField(max_length=10)
     chemin = models.CharField(max_length=300)
     statut = models.PositiveSmallIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Modification en mode support"
-        verbose_name_plural = "Modifications en mode support"
+        verbose_name = "Modification par un tiers (support ou co-organisateur)"
+        verbose_name_plural = "Modifications par un tiers (support ou co-organisateur)"
         ordering = ['-id']
 
     def __str__(self):

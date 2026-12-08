@@ -70,7 +70,7 @@ function MatchLive() {
 
   if (match.forfait) return <MatchForfait match={match} />;
 
-  const isOwner = peutEditer(user, match.organisateur_id, match.tournoi_cloture_le);
+  const isOwner = peutEditer(user, match.organisateur_id, match.tournoi_cloture_le, match.co_organisateurs);
   const statistiques = match.statistiques || [];
   const homeStats = statistiques.filter((s) => s.equipe_nom === match.equipe_domicile_nom);
   const awayStats = statistiques.filter((s) => s.equipe_nom === match.equipe_exterieur_nom);

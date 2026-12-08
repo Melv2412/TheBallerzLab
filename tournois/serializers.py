@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from . import athletes, comptes, forfaits, organisateurs, protections
+from . import athletes, co_organisateurs, comptes, forfaits, organisateurs, protections
 from . import reglement as regles
 from .journal import TYPES_ANNULABLES
 from .models import (
@@ -125,8 +125,10 @@ class TournoiSerializer(serializers.ModelSerializer):
     reglement_type = serializers.SerializerMethodField()
 
     organisateur_nom = serializers.CharField(source='organisateur.username', read_only=True)
-    # Lien d'inscription des équipes : secret, montré à l'organisateur seulement
+    # Lien d'inscription des équipes : secret, montré à l'organisateur et aux co-organisateurs seulement
     code_inscription = serializers.SerializerMethodField()
+    # Comptes qui gèrent aussi le tournoi (le frontend s'en sert pour afficher les boutons de gestion)
+    co_organisateurs = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     # Carte du tournoi dans la liste : couleur de la palette (vide = couleur par défaut) ou photo
     carte_couleur = serializers.ChoiceField(
         choices=[''] + Tournoi.COULEURS_CARTE, required=False,
@@ -145,7 +147,7 @@ class TournoiSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tournoi
         fields = [
-            'id', 'nom', 'slug', 'organisateur', 'organisateur_nom', 'date_debut', 'date_fin',
+            'id', 'nom', 'slug', 'organisateur', 'organisateur_nom', 'co_organisateurs', 'date_debut', 'date_fin',
             'equipes_count', 'matchs_count',
             'has_8emes', 'has_quarts', 'has_demis', 'has_finale', 'reglement', 'reglement_type',
             'inscriptions_ouvertes', 'code_inscription', 'prive', 'cloture_le',
@@ -158,7 +160,9 @@ class TournoiSerializer(serializers.ModelSerializer):
     def get_code_inscription(self, obj):
         requete = self.context.get('request')
         user = getattr(requete, 'user', None)
-        if user is not None and user.is_authenticated and obj.organisateur_id == user.id:
+        if user is not None and user.is_authenticated and (
+            obj.organisateur_id == user.id or co_organisateurs.est_co_organisateur(user, obj)
+        ):
             return obj.code_inscription
         return None
 
@@ -551,6 +555,7 @@ class MatchSerializer(serializers.ModelSerializer):
     organisateur_nom = serializers.CharField(source='tournoi.organisateur.username', read_only=True)
     # Permet au frontend de reconnaître l'organisateur par son id (et non son nom)
     organisateur_id = serializers.IntegerField(source='tournoi.organisateur_id', read_only=True)
+    co_organisateurs = serializers.PrimaryKeyRelatedField(source='tournoi.co_organisateurs', many=True, read_only=True)
     tournoi_cloture_le = serializers.DateTimeField(source='tournoi.cloture_le', read_only=True)
     # Le QR code du direct prévient que le lien d'un tournoi privé ne s'ouvre pas pour le public
     tournoi_prive = serializers.BooleanField(source='tournoi.prive', read_only=True)
@@ -563,7 +568,7 @@ class MatchSerializer(serializers.ModelSerializer):
         model = Match
         fields = [
             'id', 'tournoi', 'tournoi_nom', 'tournoi_slug', 'tournoi_cloture_le', 'tournoi_prive',
-            'organisateur_nom', 'organisateur_id',
+            'organisateur_nom', 'organisateur_id', 'co_organisateurs',
             'phase', 'equipe_domicile', 'equipe_domicile_nom',
             'equipe_exterieur', 'equipe_exterieur_nom', 'statut', 'forfait', 'score_domicile',
             'score_exterieur', 'date_match', 'statistiques', 'mvp', 'reglement',

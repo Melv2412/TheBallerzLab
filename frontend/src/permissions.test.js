@@ -66,3 +66,17 @@ describe("mode support", () => {
     expect(peutModifier({ ...support, mode_support: false }, 7)).toBe(false);
   });
 });
+
+describe("co-organisateurs", () => {
+  it("peuvent modifier et éditer tant que le tournoi est ouvert", () => {
+    expect(peutModifier({ id: 3 }, 7, [3, 4])).toBe(true);
+    expect(peutEditer({ id: 3 }, 7, null, [3])).toBe(true);
+    expect(peutEditer({ id: 3 }, 7, "2026-11-18T10:00:00Z", [3])).toBe(false);
+  });
+
+  it("ne comptent pas comme l'organisateur et n'ouvrent rien aux autres", () => {
+    expect(estOrganisateur({ id: 3 }, 7)).toBe(false);
+    expect(peutModifier({ id: 5 }, 7, [3])).toBe(false);
+    expect(peutModifier(null, 7, [3])).toBe(false);
+  });
+});

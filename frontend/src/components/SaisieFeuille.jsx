@@ -35,7 +35,7 @@ export default function SaisieFeuille() {
     return <ModalPresences matchId={id} automatique onFermer={() => navigate(`/match/${id}/feuille`)} />;
   }
   if (!match) return <div className="text-center py-10 animate-pulse">{erreur || "Chargement..."}</div>;
-  if (!peutModifier(user, match.organisateur_id)) {
+  if (!peutModifier(user, match.organisateur_id, match.co_organisateurs)) {
     return <div className="text-center py-10">Seul l'organisateur du tournoi peut saisir la feuille.</div>;
   }
   if (match.tournoi_cloture_le) {

@@ -193,6 +193,7 @@ class TournoiAdmin(admin.ModelAdmin):
     list_filter = [TournoiActifFilter, 'date_debut', 'organisateur']
     search_fields = ['nom']
     readonly_fields = ['reglement_tableau']
+    filter_horizontal = ['co_organisateurs']
 
     @admin.display(description='Règlement (lisible)')
     def reglement_tableau(self, obj):
@@ -323,9 +324,9 @@ class ActionMatchAdmin(admin.ModelAdmin):
 
 @admin.register(ModificationSupport)
 class ModificationSupportAdmin(admin.ModelAdmin):
-    """Modifications faites en mode support sur le tournoi d'un autre organisateur, en lecture seule."""
-    list_display = ['created_at', 'auteur_nom', 'tournoi_nom', 'methode', 'chemin', 'statut']
-    list_filter = ['auteur_nom', 'methode']
+    """Modifications faites sur le tournoi d'un autre (mode support ou co-organisateur), en lecture seule."""
+    list_display = ['created_at', 'motif', 'auteur_nom', 'tournoi_nom', 'methode', 'chemin', 'statut']
+    list_filter = ['motif', 'auteur_nom', 'methode']
     search_fields = ['tournoi_nom', 'chemin', 'auteur_nom']
     date_hierarchy = 'created_at'
 

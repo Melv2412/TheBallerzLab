@@ -4,6 +4,7 @@ Mode support : un superuser modifie le tournoi d'un autre organisateur depuis le
 - Il l'active lui-même (le frontend envoie alors l'en-tête `X-Mode-Support: 1` et affiche un bandeau).
 - Sans l'en-tête, il n'a que les droits d'un compte normal : pas de modification par erreur.
 - Chaque modification réussie sur un tournoi qui n'est pas le sien est notée (ModificationSupport, visible dans l'admin).
+  La même trace sert aux co-organisateurs (motif « co_organisateur », voir co_organisateurs.py).
 """
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -28,8 +29,14 @@ def acces_support(user, tournoi):
     """Le mode support donne accès au tournoi ; il est retenu pour la trace de la requête."""
     if not getattr(user, 'mode_support', False):
         return False
-    user.tournoi_support = tournoi
+    noter_acces(user, tournoi, 'support')
     return True
+
+
+def noter_acces(user, tournoi, motif):
+    """Retient le tournoi modifié par un tiers (support ou co-organisateur) pour la trace de la requête."""
+    user.tournoi_support = tournoi
+    user.motif_trace = motif
 
 
 class TraceSupportMiddleware:
@@ -44,7 +51,7 @@ class TraceSupportMiddleware:
         tournoi = getattr(user, 'tournoi_support', None)
         if tournoi is not None and request.method not in SAFE_METHODS and response.status_code < 400:
             ModificationSupport.objects.create(
-                auteur=user, auteur_nom=user.username,
+                auteur=user, auteur_nom=user.username, motif=getattr(user, 'motif_trace', 'support'),
                 tournoi=tournoi if Tournoi.objects.filter(pk=tournoi.pk).exists() else None, tournoi_nom=tournoi.nom,
                 methode=request.method, chemin=request.path[:300], statut=response.status_code,
             )

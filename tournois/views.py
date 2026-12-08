@@ -19,6 +19,7 @@ from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 
 from . import (
     cloture,
+    co_organisateurs,
     comptes,
     corbeille,
     editions,
@@ -139,10 +140,10 @@ def get_tournoi(obj):
     return None
 
 
-def peut_modifier(user, tournoi):
+def est_proprietaire(user, tournoi):
     """
-    Seul l'organisateur modifie un tournoi ; les tournois sans organisateur sont réservés au staff.
-    Un superuser en mode support peut modifier tous les tournois (modifications tracées, voir support.py).
+    L'organisateur du tournoi ; le staff pour un tournoi sans organisateur ; un superuser en mode support
+    (modifications tracées, voir support.py). Seuls eux suppriment, clôturent ou gèrent les co-organisateurs.
     """
     if tournoi is None or not user.is_authenticated:
         return False
@@ -153,20 +154,36 @@ def peut_modifier(user, tournoi):
     return support.acces_support(user, tournoi)
 
 
+def peut_modifier(user, tournoi):
+    """Le propriétaire, ou un co-organisateur (modifications tracées, voir co_organisateurs.py)."""
+    if tournoi is None or not user.is_authenticated:
+        return False
+    if tournoi.organisateur_id is not None and tournoi.organisateur_id != user.id and (
+        co_organisateurs.est_co_organisateur(user, tournoi)
+    ):
+        support.noter_acces(user, tournoi, 'co_organisateur')
+        return True
+    return est_proprietaire(user, tournoi)
+
+
 def filtre_visibles(user, chemin=''):
-    """Tournois que ce compte peut voir : les publics, les siens, et tous pour le staff."""
+    """Tournois que ce compte peut voir : les publics, les siens, ceux qu'il co-organise, et tous pour le staff."""
     if user.is_authenticated and user.is_staff:
         return Q()
     visibles = Q(**{f'{chemin}prive': False})
     if user.is_authenticated:
-        visibles |= Q(**{f'{chemin}organisateur': user})
+        # Sous-requête plutôt qu'une jointure : pas de doublons ni de compteurs faussés
+        co_organises = Tournoi.co_organisateurs.through.objects.filter(user=user).values('tournoi_id')
+        visibles |= Q(**{f'{chemin}organisateur': user}) | Q(**{f'{chemin}id__in': co_organises})
     return visibles
 
 
 def peut_voir(user, tournoi):
     if not tournoi.prive or (user.is_authenticated and user.is_staff):
         return True
-    return user.is_authenticated and tournoi.organisateur_id == user.id
+    return user.is_authenticated and (
+        tournoi.organisateur_id == user.id or co_organisateurs.est_co_organisateur(user, tournoi)
+    )
 
 
 class IsOwnerOrReadOnly(permissions.BasePermission):
@@ -338,6 +355,10 @@ class TournoiViewSet(viewsets.ModelViewSet):
     search_fields = ['nom']
     ACTIONS_CORBEILLE = ('restaurer', 'supprimer_definitivement')
     ACTIONS_SI_CLOTURE = ('destroy', 'nouvelle_edition', *ACTIONS_CORBEILLE)
+    # Lectures qui n'ont pas besoin des co-organisateurs (le tournoi n'y est pas sérialisé)
+    ACTIONS_STATS = ('classement', 'mvp', 'phases_finales', 'egalite_qualification')
+    # Réservé au propriétaire : un co-organisateur ne les fait pas (voir co_organisateurs.py)
+    ACTIONS_PROPRIETAIRE = ('destroy', 'apercu_suppression', 'cloturer', 'nouvelle_edition', *ACTIONS_CORBEILLE)
     # Réglages qui changent encore une fois le tournoi clôturé (rien qui touche aux matchs)
     CHAMPS_SI_CLOTURE = {'prive', 'competition', 'edition'}
 
@@ -354,12 +375,16 @@ class TournoiViewSet(viewsets.ModelViewSet):
         # Un tournoi de la corbeille n'existe plus, sauf pour le restaurer ou l'effacer
         hors_corbeille = self.action not in self.ACTIONS_CORBEILLE
         # Les compteurs sont calculés par la base en une seule requête
-        return Tournoi.objects.filter(
+        queryset = Tournoi.objects.filter(
             filtre_visibles(self.request.user), supprime_le__isnull=hors_corbeille,
         ).select_related('organisateur', 'competition').annotate(
             nb_equipes=Count('equipes', distinct=True),
             nb_matchs=Count('matchs', distinct=True),
         ).order_by(*Tournoi._meta.ordering)  # ordering du Meta ignoré avec annotate()
+        if self.action in self.ACTIONS_STATS:
+            return queryset
+        # Co-organisateurs en une requête pour toute la page (renvoyés par le serializer)
+        return queryset.prefetch_related('co_organisateurs')
 
     def get_object(self):
         # Les slugs ne sont jamais purement numériques : une valeur numérique est un ID
@@ -367,7 +392,39 @@ class TournoiViewSet(viewsets.ModelViewSet):
         filtre = {'id': val} if val.isdigit() else {'slug': val}
         tournoi = get_object_or_404(self.get_queryset(), **filtre)
         self.check_object_permissions(self.request, tournoi)
+        if self.action in self.ACTIONS_PROPRIETAIRE and not est_proprietaire(self.request.user, tournoi):
+            raise PermissionDenied("Réservé à l'organisateur du tournoi.")
         return tournoi
+
+    @action(detail=True, methods=['get', 'post', 'delete'], permission_classes=[permissions.IsAuthenticated])
+    def co_organisateurs(self, request, slug=None):
+        """
+        GET : les co-organisateurs, et pour le propriétaire le résumé de leurs modifications.
+        POST `{username}` : en ajoute un (propriétaire). DELETE `{id}` : en retire un (propriétaire, ou soi-même).
+        """
+        tournoi = self.get_object()
+        user = request.user
+        proprietaire = est_proprietaire(user, tournoi)
+        if not (proprietaire or co_organisateurs.est_co_organisateur(user, tournoi)):
+            raise PermissionDenied("Réservé à l'organisateur du tournoi.")
+        if request.method == 'POST':
+            if not proprietaire:
+                raise PermissionDenied("Seul l'organisateur ajoute des co-organisateurs.")
+            co_organisateurs.ajouter(tournoi, request.data.get('username'))
+        elif request.method == 'DELETE':
+            try:
+                cible = int(request.data.get('id'))
+            except (TypeError, ValueError):
+                raise ValidationError({'id': "Compte à retirer manquant."}) from None
+            if not (proprietaire or cible == user.id):
+                raise PermissionDenied("Seul l'organisateur retire des co-organisateurs.")
+            co_organisateurs.retirer(tournoi, cible)
+            if not proprietaire:
+                return Response(status=status.HTTP_204_NO_CONTENT)
+        reponse = {'co_organisateurs': co_organisateurs.liste(tournoi), 'maximum': co_organisateurs.MAXIMUM}
+        if proprietaire:
+            reponse['journal'] = co_organisateurs.journal(tournoi)
+        return Response(reponse)
 
     def perform_create(self, serializer):
         user = self.request.user
@@ -435,7 +492,8 @@ class TournoiViewSet(viewsets.ModelViewSet):
         )
         if request.user.is_authenticated:
             siens = Tournoi.objects.filter(
-                Q(organisateur=request.user) | Q(equipes__joueurs__athlete__utilisateur=request.user),
+                Q(organisateur=request.user) | Q(co_organisateurs=request.user)
+                | Q(equipes__joueurs__athlete__utilisateur=request.user),
             ).values('pk')
             candidats = candidats.filter(pk__in=siens)
         else:

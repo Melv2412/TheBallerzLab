@@ -496,7 +496,7 @@ class PerformanceRequetesTests(BaseAPITestCase):
         self.assertNotIn(vedette.id, ids)
 
     def test_liste_des_tournois_en_une_requete(self):
-        with self.assertNumQueries(2):  # page + nombre total (pagination)
+        with self.assertNumQueries(3):  # page + nombre total (pagination) + co-organisateurs
             reponse = self.client.get('/api/tournois/')
         interpromo = next(t for t in reponse.data['results'] if t['slug'] == 'interpromo')
         self.assertEqual(interpromo['equipes_count'], 8)
@@ -509,6 +509,6 @@ class PerformanceRequetesTests(BaseAPITestCase):
         self.assertEqual(len(reponse.data['results']), 48)
 
     def test_detail_du_match_ne_depend_pas_du_nombre_de_joueurs(self):
-        with self.assertNumQueries(6):  # match, stats (+ joueurs, équipes, fiches athlètes), historique récent
+        with self.assertNumQueries(7):  # match, stats (+ joueurs, équipes, fiches athlètes), co-organisateurs, historique récent
             reponse = self.client.get(f'/api/matchs/{self.match.id}/')
         self.assertEqual(reponse.data['fautes_domicile'], 0)

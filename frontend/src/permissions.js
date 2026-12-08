@@ -5,13 +5,15 @@
 export const estOrganisateur = (user, organisateurId) =>
   Boolean(user?.id) && ((organisateurId != null && organisateurId === user.id) || Boolean(user.mode_support))
 
-export const peutModifier = (user, organisateurId) => {
+// Co-organisateurs : les comptes à qui l'organisateur a confié la gestion du tournoi
+export const peutModifier = (user, organisateurId, coOrganisateurs = []) => {
   if (!user?.id) return false
   if (user.mode_support) return true
+  if (coOrganisateurs?.includes(user.id)) return true
   if (organisateurId == null) return Boolean(user.is_staff)
   return organisateurId === user.id
 }
 
 // Un tournoi clôturé est en lecture seule, même pour son organisateur
-export const peutEditer = (user, organisateurId, clotureLe) =>
-  !clotureLe && peutModifier(user, organisateurId)
+export const peutEditer = (user, organisateurId, clotureLe, coOrganisateurs) =>
+  !clotureLe && peutModifier(user, organisateurId, coOrganisateurs)

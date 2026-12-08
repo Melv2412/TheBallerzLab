@@ -38,8 +38,8 @@ export default function Cgu() {
 
       <Section titre="4. Rôle des organisateurs">
         <p>
-          Un organisateur est responsable des tournois qu'il crée et des informations qu'il y saisit. En particulier, il
-          s'engage à :
+          Un organisateur est responsable des tournois qu'il crée et des informations qu'il y saisit, y compris par les
+          co-organisateurs qu'il choisit pour gérer son tournoi avec lui. En particulier, il s'engage à :
         </p>
         <Liste
           elements={[
@@ -54,7 +54,7 @@ export default function Cgu() {
       <Section titre="5. Contenus publiés">
         <p>
           Les tournois publics, leurs équipes, matchs, résultats et stats, ainsi que les profils de joueurs, sont
-          visibles par tout le monde, sans compte. Un tournoi privé n'est visible que par son organisateur.
+          visibles par tout le monde, sans compte. Un tournoi privé n'est visible que par son organisateur et ses co-organisateurs.
         </p>
         <p>
           Il est interdit de publier des contenus illicites, injurieux, discriminatoires ou qui portent atteinte aux

@@ -43,7 +43,10 @@ function DetailTournoi() {
     typeClassement,
   );
 
-  const isOwner = Boolean(tournoi) && peutEditer(user, tournoi.organisateur, tournoi.cloture_le);
+  const isOwner =
+    Boolean(tournoi) && peutEditer(user, tournoi.organisateur, tournoi.cloture_le, tournoi.co_organisateurs);
+  // Clôturer reste réservé à l'organisateur (pas aux co-organisateurs)
+  const estProprietaire = Boolean(tournoi) && peutEditer(user, tournoi.organisateur, tournoi.cloture_le);
   // Même règle que le serveur : l'organisateur, ou le staff pour un tournoi sans organisateur (même clôturé)
   const peutCreerEdition =
     Boolean(tournoi && user?.id) &&
@@ -228,12 +231,14 @@ function DetailTournoi() {
                   <button onClick={() => setModale({ type: "match", phase: "poule" })} className="btn-basketball">
                     + Nouveau Match
                   </button>
-                  <button
-                    onClick={() => setModale({ type: "cloture" })}
-                    className="px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all font-black uppercase text-xs tracking-widest"
-                  >
-                    Clôturer
-                  </button>
+                  {estProprietaire && (
+                    <button
+                      onClick={() => setModale({ type: "cloture" })}
+                      className="px-6 py-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all font-black uppercase text-xs tracking-widest"
+                    >
+                      Clôturer
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -284,7 +289,7 @@ function DetailTournoi() {
             matchs={matchs}
             joueursParEquipe={joueursParEquipe}
             isOwner={isOwner}
-            peutDelier={peutModifier(user, tournoi.organisateur)}
+            peutDelier={peutModifier(user, tournoi.organisateur, tournoi.co_organisateurs)}
             onNouvelleEquipe={() => setModale({ type: "equipe", equipe: null })}
             onEditerEquipe={(equipe) => setModale({ type: "equipe", equipe })}
             onSupprimerEquipe={supprimerEquipe}
@@ -314,7 +319,7 @@ function DetailTournoi() {
         )}
 
         {activeTab === "settings" && isOwner && (
-          <OngletParametres tournoi={tournoi} matchs={matchs} recharger={recharger} />
+          <OngletParametres tournoi={tournoi} matchs={matchs} recharger={recharger} estProprietaire={estProprietaire} />
         )}
       </div>
 

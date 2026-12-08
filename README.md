@@ -127,6 +127,7 @@ Les listes sont paginées : `{count, next, previous, results}`, 50 éléments pa
 - `POST /api/equipes/{id}/invitation/` - Code du lien d'invitation de l'équipe (organisateur) ; `{"regenerer": true}` remplace l'ancien lien
 - `GET /api/invitations/{code}/` - Page publique de l'invitation : équipe, tournoi, effectif et, si connecté, l'inscription du compte
 - `POST /api/invitations/{code}/rejoindre/` - Joueur connecté : `{"joueur": id}` (« c'est moi ») ou `{"numero_maillot", "prenom", "nom"}` (si `inscriptions_ouvertes` du tournoi) ; sa fiche athlète est reliée à son compte
+- `GET/POST/DELETE /api/tournois/{slug}/co_organisateurs/` - Liste des co-organisateurs ; l'organisateur ajoute (`{"username"}`) ou retire (`{"id"}`), un co-organisateur peut se retirer lui-même ; `journal` (modifications des 30 derniers jours) pour l'organisateur
 - `POST /api/tournois/{slug}/lien_inscription/` - Organisateur : code du lien d'inscription des équipes (`{"regenerer": true}` le remplace, `{"desactiver": true}` le supprime)
 - `GET /api/inscriptions/{code}/` - Page publique du lien d'inscription : tournoi, nombre d'équipes et, si connecté, la demande du capitaine (avec le lien d'invitation de son équipe une fois acceptée)
 - `POST /api/inscriptions/{code}/demander/` - Capitaine connecté : `{"nom"}` propose son équipe (si `inscriptions_ouvertes`)
@@ -265,6 +266,7 @@ Les images déjà présentes dans `/media` sont à copier dans le bucket Supabas
 ## Notes
 
 - Chaque tournoi appartient à son organisateur : lui seul peut modifier ses équipes, joueurs, matchs et stats (les autres utilisateurs ont un accès en lecture)
+- Co-organisateurs (5 au plus par tournoi) : l'organisateur confie la gestion de son tournoi à d'autres comptes (matchs, stats, équipes, joueurs, réglages). Supprimer, clôturer, créer une nouvelle édition et choisir les co-organisateurs lui restent réservés. Chacune de leurs modifications est tracée (admin « Modifications par un tiers », résumé par jour pour l'organisateur)
 - Tous les matchs doivent appartenir à un tournoi
 - Les scores sont calculés automatiquement à partir des points des joueurs
 - La première statistique saisie sur un match « à venir » le passe « en cours » automatiquement ; un match « terminé » est figé (le repasser « en cours » pour corriger)
