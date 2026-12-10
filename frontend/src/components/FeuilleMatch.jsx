@@ -7,6 +7,7 @@ import { MatchForfait } from "./match-live/MatchForfait";
 import {
   enTetePeriode,
   evaluationStat,
+  fautesAffichees,
   fautesEtTempsMorts,
   scoreParPeriode,
   totauxEquipe,
@@ -104,8 +105,8 @@ function FeuilleMatch() {
   const sommeHistorique = score.domicile.reduce((a, b) => a + b, 0) + score.exterieur.reduce((a, b) => a + b, 0);
   const historiqueComplet = sommeHistorique === match.score_domicile + match.score_exterieur;
   const lignes = [
-    { cote: "domicile", nom: match.equipe_domicile_nom, points: score.domicile, total: match.score_domicile },
-    { cote: "exterieur", nom: match.equipe_exterieur_nom, points: score.exterieur, total: match.score_exterieur },
+    { cote: "domicile", nom: match.equipe_domicile_nom, points: score.domicile, total: match.score_domicile, stats: statsDom },
+    { cote: "exterieur", nom: match.equipe_exterieur_nom, points: score.exterieur, total: match.score_exterieur, stats: statsExt },
   ];
 
   return (
@@ -176,7 +177,7 @@ function FeuilleMatch() {
                     </td>
                   ))}
                   <td className={`${cellule} text-center font-black`}>{ligne.total}</td>
-                  <td className={`${cellule} text-center`}>{suivi[ligne.cote].fautes.join(" · ")}</td>
+                  <td className={`${cellule} text-center`}>{fautesAffichees(suivi[ligne.cote].fautes, totauxEquipe(ligne.stats).fautes)}</td>
                   <td className={`${cellule} text-center`}>{suivi[ligne.cote].tempsMorts}</td>
                 </tr>
               ))}

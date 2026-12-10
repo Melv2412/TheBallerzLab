@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enTetePeriode, fautesEtTempsMorts, scoreParPeriode, totauxEquipe } from "./feuille";
+import { enTetePeriode, fautesAffichees, fautesEtTempsMorts, scoreParPeriode, totauxEquipe } from "./feuille";
 
 const stat = (cote, periode, valeur, champs = {}) => ({ type: "stat", champ: "points", cote, periode, valeur, annulee: false, ...champs });
 
@@ -33,6 +33,13 @@ describe("fautesEtTempsMorts", () => {
       { type: "temps_mort", cote: "exterieur", periode: 1, annulee: false },
     ];
     expect(fautesEtTempsMorts(actions, "domicile", [1, 2, 3, 4])).toEqual({ fautes: [1, 0, 0, 0], tempsMorts: 1 });
+  });
+});
+
+describe("fautesAffichees", () => {
+  it("par période si l'historique couvre tout, sinon le total des joueurs", () => {
+    expect(fautesAffichees([1, 2, 0, 1], 4)).toBe("1 · 2 · 0 · 1");
+    expect(fautesAffichees([0, 0, 0, 0], 7)).toBe("7");
   });
 });
 

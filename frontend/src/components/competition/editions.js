@@ -4,7 +4,7 @@ export const libelleEdition = (edition) => edition.edition || edition.nom
 export const STATUTS = {
   a_venir: { libelle: 'À venir', couleur: 'text-blue-300' },
   en_cours: { libelle: 'En cours', couleur: 'text-primary-orange' },
-  termine: { libelle: 'Terminé, pas de finale jouée', couleur: 'text-gray-500' },
+  termine: { libelle: 'Terminé', couleur: 'text-gray-500' },
 }
 
 const ANNEE = /\b(?:19|20)\d{2}\b/g

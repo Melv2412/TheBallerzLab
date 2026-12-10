@@ -29,6 +29,11 @@ export const fautesEtTempsMorts = (actions, cote, periodes) => {
   };
 };
 
+// Fautes d'équipe sur la feuille : par période si l'historique du direct les couvre toutes,
+// sinon (stats saisies après coup) le total des fautes des joueurs
+export const fautesAffichees = (parPeriode, totalJoueurs) =>
+  parPeriode.reduce((a, b) => a + b, 0) === totalJoueurs ? parPeriode.join(" · ") : String(totalJoueurs);
+
 export const totauxEquipe = (stats) =>
   stats.reduce(
     (t, s) => ({

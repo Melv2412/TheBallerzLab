@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import EmailValidator
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import Count, F, Q
-from django.db.models.functions import Greatest
+from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.cache import patch_cache_control
@@ -511,7 +511,7 @@ class TournoiViewSet(viewsets.ModelViewSet):
         matchs = tournoi.matchs.select_related('equipe_domicile', 'equipe_exterieur')
         match = matchs.filter(statut='en_cours', forfait='').order_by('-updated_at').first() or matchs.filter(
             statut='termine',
-        ).order_by(F('date_match').desc(nulls_last=True), '-updated_at').first()
+        ).order_by(Coalesce('date_match', 'updated_at').desc(), '-updated_at').first()  # finale générée : sans date
         if match is None:
             return None
         chrono = match.etat_chrono()

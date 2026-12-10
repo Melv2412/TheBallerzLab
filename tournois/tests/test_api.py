@@ -527,3 +527,21 @@ class PerformanceRequetesTests(BaseAPITestCase):
         with self.assertNumQueries(6):  # match, stats (+ joueurs, équipes, fiches athlètes), historique récent (pas de co-organisateurs pour un visiteur)
             reponse = self.client.get(f'/api/matchs/{self.match.id}/')
         self.assertEqual(reponse.data['fautes_domicile'], 0)
+
+
+class TournoiVedetteTests(BaseAPITestCase):
+    def test_finale_sans_date_montree_apres_un_match_date(self):
+        aujourd_hui = timezone.localdate()
+        Tournoi.objects.filter(pk=self.tournoi.pk).update(
+            date_debut=aujourd_hui - timedelta(days=1), date_fin=aujourd_hui + timedelta(days=1),
+        )
+        poule = Match.objects.create(
+            tournoi=self.tournoi, equipe_domicile=self.dom, equipe_exterieur=self.ext, statut='termine',
+            date_match=timezone.now() - timedelta(hours=3),
+        )
+        finale = Match.objects.create(
+            tournoi=self.tournoi, equipe_domicile=self.dom, equipe_exterieur=self.ext, statut='termine', phase='finale',
+        )
+        self.assertNotEqual(poule.id, finale.id)
+        donnees = self.client.get('/api/tournois/vedette/').data
+        self.assertEqual(donnees['match']['id'], finale.id)

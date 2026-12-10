@@ -36,7 +36,7 @@ export default function SaisieFeuille() {
   }
   if (!match) return <div className="text-center py-10 animate-pulse">{erreur || "Chargement..."}</div>;
   if (!peutModifier(user, match.organisateur_id, match.co_organisateurs)) {
-    return <div className="text-center py-10">Seul l'organisateur du tournoi peut saisir la feuille.</div>;
+    return <div className="text-center py-10">Seuls l'organisateur et les co-organisateurs du tournoi peuvent saisir la feuille.</div>;
   }
   if (match.tournoi_cloture_le) {
     return <div className="text-center py-10">Ce tournoi est clôturé : la feuille ne peut plus être saisie.</div>;
@@ -81,7 +81,8 @@ export default function SaisieFeuille() {
     { id: match.equipe_domicile, nom: match.equipe_domicile_nom, cote: "domicile" },
     { id: match.equipe_exterieur, nom: match.equipe_exterieur_nom, cote: "exterieur" },
   ];
-  const champNombre = "glass-input w-14 px-1 py-1 text-center";
+  // Cases étroites sur téléphone : les 5 colonnes (jusqu'à F) tiennent sans défilement
+  const champNombre = "glass-input w-10 sm:w-14 px-0.5 sm:px-1 py-1 text-center";
 
   return (
     <form onSubmit={enregistrer} className="max-w-4xl mx-auto space-y-6">
@@ -106,7 +107,7 @@ export default function SaisieFeuille() {
               <tr className="text-gray-400 text-xs uppercase">
                 <th className="text-left py-1">Joueur</th>
                 {CHAMPS.map(({ cle, label }) => (
-                  <th key={cle} className="px-1">{label}</th>
+                  <th key={cle} className="px-0.5 sm:px-1">{label}</th>
                 ))}
               </tr>
             </thead>
@@ -115,9 +116,9 @@ export default function SaisieFeuille() {
                 .filter((l) => l.equipe === equipe.id)
                 .map((ligne) => (
                   <tr key={ligne.joueur}>
-                    <td className="py-1 pr-2 whitespace-nowrap">{ligne.libelle}</td>
+                    <td className="py-1 pr-2 break-words sm:whitespace-nowrap">{ligne.libelle}</td>
                     {CHAMPS.map(({ cle, label }) => (
-                      <td key={cle} className="px-1 text-center">
+                      <td key={cle} className="px-0.5 sm:px-1 text-center">
                         <input
                           type="number"
                           min="0"

@@ -47,7 +47,7 @@ export function OngletPhaseFinale({ tournoi, matchs, equipes, isOwner, onCreerMa
     executer(
       () => genererPhasesFinales(tournoi.slug),
       premierePhase &&
-        `Créer les ${premierePhase.libelle.toLowerCase()} avec les meilleures équipes du classement de poule (1er contre dernier qualifié) ? La suite du tableau se remplira automatiquement.`,
+        `Créer ${premierePhase.phase === "finale" ? "la" : "les"} ${premierePhase.libelle.toLowerCase()} avec les meilleures équipes du classement de poule (1er contre dernier qualifié) ? La suite du tableau se remplira automatiquement.`,
     );
   const reinitialiser = () =>
     executer(
