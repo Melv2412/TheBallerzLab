@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { messageErreur, nouvelleEdition } from "../../api";
-import { libelleAnnees, nomCompetition, nomSuivant } from "./editions";
+import { anSuivant, libelleAnnees, nomCompetition, nomSuivant } from "./editions";
 
 const champ =
   "w-full rounded-xl px-4 py-3 bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-primary-orange";
@@ -10,12 +10,13 @@ const etiquette = "block text-xs font-bold text-gray-400";
 // Crée l'édition suivante d'un tournoi : même règlement, mêmes phases, et au choix mêmes équipes et effectifs
 export function ModalNouvelleEdition({ tournoi, onFermer }) {
   const navigate = useNavigate();
-  const nomPropose = nomSuivant(tournoi.nom);
+  const nomPropose = nomSuivant(tournoi.nom, tournoi.date_debut);
   const [donnees, setDonnees] = useState({
     nom: nomPropose,
     edition: libelleAnnees(nomPropose),
-    date_debut: "",
-    date_fin: "",
+    // Mêmes dates, un an plus tard ; modifiables
+    date_debut: anSuivant(tournoi.date_debut),
+    date_fin: anSuivant(tournoi.date_fin),
     copier_equipes: true,
     competition_nom: nomCompetition(tournoi.nom),
   });

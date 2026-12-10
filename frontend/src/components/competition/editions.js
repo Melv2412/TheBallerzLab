@@ -9,9 +9,19 @@ export const STATUTS = {
 
 const ANNEE = /\b(?:19|20)\d{2}\b/g
 
-// Nom proposé pour la nouvelle édition : chaque année du nom + 1 (« 2025-2026 » devient « 2026-2027 »)
-export const nomSuivant = (nom) =>
-  nom.match(ANNEE) ? nom.replace(ANNEE, (annee) => String(Number(annee) + 1)) : ''
+// Date « AAAA-MM-JJ » un an plus tard (le 29 février devient le 28) ; vide si pas de date
+export const anSuivant = (date) => {
+  if (!date) return ''
+  const [annee, mois, jour] = date.split('-')
+  return `${Number(annee) + 1}-${mois}-${mois === '02' && jour === '29' ? '28' : jour}`
+}
+
+// Nom proposé pour la nouvelle édition : chaque année du nom + 1 (« 2025-2026 » devient « 2026-2027 ») ;
+// sans année dans le nom, celle qui suit le début du tournoi (« Test Mobile » commencé en 2026 donne « Test Mobile 2027 »)
+export const nomSuivant = (nom, dateDebut) => {
+  if (nom.match(ANNEE)) return nom.replace(ANNEE, (annee) => String(Number(annee) + 1))
+  return dateDebut ? `${nom.trim()} ${anSuivant(dateDebut).slice(0, 4)}` : ''
+}
 
 // Libellé proposé : les années du nom (« 2027 », « 2026-2027 »)
 export const libelleAnnees = (nom) => (nom.match(ANNEE) ?? []).join('-')

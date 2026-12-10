@@ -127,8 +127,9 @@ class TournoiSerializer(serializers.ModelSerializer):
     organisateur_nom = serializers.CharField(source='organisateur.username', read_only=True)
     # Lien d'inscription des équipes : secret, montré à l'organisateur et aux co-organisateurs seulement
     code_inscription = serializers.SerializerMethodField()
-    # Comptes qui gèrent aussi le tournoi (le frontend s'en sert pour afficher les boutons de gestion)
-    co_organisateurs = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    # Comptes qui gèrent aussi le tournoi (le frontend s'en sert pour afficher les boutons de gestion) ;
+    # liste vide pour le public, qui n'a pas à savoir qui gère le tournoi
+    co_organisateurs = serializers.SerializerMethodField()
     # Carte du tournoi dans la liste : couleur de la palette (vide = couleur par défaut) ou photo
     carte_couleur = serializers.ChoiceField(
         choices=[''] + Tournoi.COULEURS_CARTE, required=False,
@@ -165,6 +166,9 @@ class TournoiSerializer(serializers.ModelSerializer):
         ):
             return obj.code_inscription
         return None
+
+    def get_co_organisateurs(self, obj):
+        return co_organisateurs.ids_visibles(getattr(self.context.get('request'), 'user', None), obj)
 
     def get_reglement_type(self, obj):
         return regles.nom_preset(obj.reglement)
@@ -555,7 +559,8 @@ class MatchSerializer(serializers.ModelSerializer):
     organisateur_nom = serializers.CharField(source='tournoi.organisateur.username', read_only=True)
     # Permet au frontend de reconnaître l'organisateur par son id (et non son nom)
     organisateur_id = serializers.IntegerField(source='tournoi.organisateur_id', read_only=True)
-    co_organisateurs = serializers.PrimaryKeyRelatedField(source='tournoi.co_organisateurs', many=True, read_only=True)
+    # Vide pour le public (voir TournoiSerializer)
+    co_organisateurs = serializers.SerializerMethodField()
     tournoi_cloture_le = serializers.DateTimeField(source='tournoi.cloture_le', read_only=True)
     # Le QR code du direct prévient que le lien d'un tournoi privé ne s'ouvre pas pour le public
     tournoi_prive = serializers.BooleanField(source='tournoi.prive', read_only=True)
@@ -652,6 +657,9 @@ class MatchSerializer(serializers.ModelSerializer):
             # Match suivant de la série, ou tour suivant si toutes les séries de la phase sont décidées
             avancer_phases_finales(match.tournoi)
         return match
+
+    def get_co_organisateurs(self, obj):
+        return co_organisateurs.ids_visibles(getattr(self.context.get('request'), 'user', None), obj.tournoi)
 
     def get_mvp(self, obj):
         """MVP du match (meilleure évaluation), à partir des stats déjà chargées ; aucun sur un forfait."""

@@ -122,7 +122,7 @@ def joueurs_cumules(editions, equipes_championnes):
     stats = list(
         StatistiqueJoueur.objects.filter(
             A_JOUE, match__tournoi__in=editions, match__statut='termine', match__forfait='',
-        ).select_related('joueur__athlete')
+        ).select_related('joueur__athlete', 'match')
     )
     par_athlete = defaultdict(list)
     for stat in stats:
@@ -141,7 +141,8 @@ def joueurs_cumules(editions, equipes_championnes):
             'athlete': athlete_id,
             'nom': f"{athlete.prenom} {athlete.nom}",
             'photo': _url_photo(athlete.photo.name if athlete.photo else None),
-            'editions': len({tournoi for _, tournoi in inscriptions[athlete_id]}),
+            # Éditions jouées (au moins un match), pas seulement celles où il est inscrit
+            'editions': len({stat.match.tournoi_id for stat in liste}),
             'titres': sum(1 for equipe, _ in inscriptions[athlete_id] if equipe in equipes_championnes),
         })
         joueurs.append(ligne)

@@ -99,6 +99,18 @@ class CoOrganisateursTests(BaseAPITestCase):
         self.assertEqual(donnees['code_inscription'], 'secret123')
         self.assertEqual(donnees['co_organisateurs'], [self.aide.id])
 
+    def test_liste_des_co_organisateurs_cachee_au_public(self):
+        self.ajouter_aide()
+        urls = (f'/api/tournois/{self.tournoi.slug}/', f'/api/matchs/{self.match.id}/')
+        for url in urls:
+            self.assertEqual(self.client.get(url).data['co_organisateurs'], [self.aide.id], url)
+        self.connecter(self.intrus)
+        for url in urls:
+            self.assertEqual(self.client.get(url).data['co_organisateurs'], [], url)
+        self.client.credentials()
+        for url in urls:
+            self.assertEqual(self.client.get(url).data['co_organisateurs'], [], url)
+
     def test_maximum(self):
         self.connecter(self.orga)
         for i in range(5):

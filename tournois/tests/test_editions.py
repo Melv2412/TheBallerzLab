@@ -112,6 +112,13 @@ class EditionsTests(BaseAPITestCase):
         self.assertFalse(page['peut_modifier'])
         self.assertNotIn('tournois_ajoutables', page)
 
+    def test_edition_sans_match_pas_comptee_pour_le_joueur(self):
+        self.jouer_finale(self.tournoi, self.dom, self.ext, points=12)
+        slug = self.nouvelle_edition(copier_equipes=True).data['slug']  # inscrit, mais aucun match joué
+        competition = Tournoi.objects.get(slug=slug).competition
+        page = self.client.get(f'/api/competitions/{competition.slug}/').data
+        self.assertEqual(page['joueurs'][0]['editions'], 1)
+
     def test_editions_privees_cachees_aux_visiteurs(self):
         slug = self.nouvelle_edition().data['slug']
         competition = Tournoi.objects.get(slug=slug).competition

@@ -18,6 +18,7 @@ import { OngletCalendrier } from "./tournoi/OngletCalendrier";
 import { OngletEquipes } from "./tournoi/OngletEquipes";
 import { OngletPhaseFinale } from "./tournoi/OngletPhaseFinale";
 import { OngletParametres } from "./tournoi/OngletParametres";
+import { LogoEquipe } from "./tournoi/LogoEquipe";
 import { ModalEquipe, ModalJoueur, ModalMatch } from "./tournoi/Modales";
 import { BandeauCloture, ModalCloture } from "./tournoi/ClotureTournoi";
 import { RappelMatchsOublies } from "./tournoi/RappelMatchsOublies";
@@ -199,6 +200,18 @@ function DetailTournoi() {
                   </Link>
                 )}
               </div>
+              {/* Tournoi clôturé : vainqueur de la finale */}
+              {tournoi.champion && (
+                <div className="mt-4 inline-flex items-center gap-3 rounded-xl bg-primary-orange/10 border border-primary-orange/30 px-4 py-2">
+                  <div className="w-10 h-10 shrink-0 rounded-lg bg-white/5 p-1 border border-white/10 flex items-center justify-center overflow-hidden">
+                    <LogoEquipe equipe={tournoi.champion} icone="text-lg" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-primary-orange">🏆 Champion</p>
+                    <p className="font-black italic uppercase text-white break-words">{tournoi.champion.nom}</p>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap gap-3 sm:gap-4">
               <button

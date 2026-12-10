@@ -31,6 +31,16 @@ def est_co_organisateur(user, tournoi):
     return tournoi.co_organisateurs.filter(pk=user.pk).exists()
 
 
+def ids_visibles(user, tournoi):
+    """Id des co-organisateurs, montrés seulement à ceux qui gèrent le tournoi (organisateur, co-organisateurs, staff)."""
+    if user is None or not user.is_authenticated:
+        return []
+    ids = [u.pk for u in tournoi.co_organisateurs.all()]
+    if user.pk == tournoi.organisateur_id or user.pk in ids or user.is_staff:
+        return ids
+    return []
+
+
 def liste(tournoi):
     return [{'id': u.id, 'username': u.username} for u in tournoi.co_organisateurs.order_by('username')]
 

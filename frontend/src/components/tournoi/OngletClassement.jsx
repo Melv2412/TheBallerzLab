@@ -36,10 +36,10 @@ function TableauClassement({ classement, equipes, type, reglement }) {
               <th className="p-2 sm:p-4 text-center">J</th>
               <th className="p-2 sm:p-4 text-center">G</th>
               <th className="p-2 sm:p-4 text-center">P</th>
-              <th className="hidden sm:table-cell p-4 text-center">
+              <th className="p-2 sm:p-4 text-center">
                 <abbr title="Points marqués" className="no-underline">PM</abbr>
               </th>
-              <th className="hidden sm:table-cell p-4 text-center">
+              <th className="p-2 sm:p-4 text-center">
                 <abbr title="Points encaissés" className="no-underline">PE</abbr>
               </th>
               <th className="hidden sm:table-cell p-4 text-center">Diff</th>
@@ -80,8 +80,8 @@ function TableauClassement({ classement, equipes, type, reglement }) {
                   <td className="p-2 sm:p-4 text-center">
                     <span className="bg-red-500/10 text-red-500 px-2 py-1 rounded text-xs font-black">{entry.perdus}</span>
                   </td>
-                  <td className="hidden sm:table-cell p-4 text-center font-bold tabular-nums text-gray-400">{entry.points_pour}</td>
-                  <td className="hidden sm:table-cell p-4 text-center font-bold tabular-nums text-gray-400">{entry.points_contre}</td>
+                  <td className="p-2 sm:p-4 text-center font-bold tabular-nums text-gray-400">{entry.points_pour}</td>
+                  <td className="p-2 sm:p-4 text-center font-bold tabular-nums text-gray-400">{entry.points_contre}</td>
                   <td className="hidden sm:table-cell p-4 text-center font-mono font-bold italic text-gray-500">
                     {entry.difference > 0 ? `+${entry.difference}` : entry.difference}
                   </td>
