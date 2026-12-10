@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from . import athletes, co_organisateurs, comptes, forfaits, organisateurs, protections
+from . import athletes, co_organisateurs, comptes, editions, forfaits, organisateurs, protections
 from . import reglement as regles
 from .journal import TYPES_ANNULABLES
 from .models import (
@@ -27,7 +27,6 @@ from .phases_finales import (
     VICTOIRES_REQUISES,
     avancer_phases_finales,
     phase_suivante_commencee,
-    series_de_la_phase,
 )
 from .services import mvp_du_match
 
@@ -136,7 +135,7 @@ class TournoiSerializer(serializers.ModelSerializer):
         error_messages={'invalid_choice': "Choisis une couleur de la palette."},
     )
     carte_image = serializers.ImageField(required=False, allow_null=True, validators=[valider_taille_image])
-    # Tournoi clôturé : vainqueur de la finale, pour son logo sur la carte
+    # Vainqueur de la finale (dès qu'elle est jouée), pour la carte et la page du tournoi
     champion = serializers.SerializerMethodField()
     # Édition d'une compétition (voir editions.py) : seulement une compétition du même organisateur
     competition = serializers.PrimaryKeyRelatedField(
@@ -174,10 +173,10 @@ class TournoiSerializer(serializers.ModelSerializer):
         return regles.nom_preset(obj.reglement)
 
     def get_champion(self, obj):
-        if obj.cloture_le is None or not obj.has_finale:
+        # Dès que la finale a un vainqueur, clôture ou pas : même règle que la page de la compétition
+        if getattr(obj, 'finale_terminee', True) is False:
             return None
-        series = series_de_la_phase(obj, 'finale')
-        vainqueur = series[-1]['vainqueur'] if series else None
+        vainqueur, _ = editions.finale(obj)
         equipe = obj.equipes.filter(pk=vainqueur).first() if vainqueur else None
         if equipe is None:
             return None

@@ -96,13 +96,15 @@ class CarteTournoiTests(APITestCase):
         reponse = self.client.patch(self.url, {'carte_couleur': ''}, format='json')
         self.assertEqual(reponse.data['carte_couleur'], '')
 
-    def test_champion_d_un_tournoi_cloture(self):
+    def test_champion_des_que_la_finale_est_jouee(self):
         a = Equipe.objects.create(nom='A', tournoi=self.tournoi)
         b = Equipe.objects.create(nom='B', tournoi=self.tournoi)
-        Match.objects.create(
+        finale = Match.objects.create(
             tournoi=self.tournoi, phase='finale', equipe_domicile=a, equipe_exterieur=b,
-            statut='termine', score_domicile=50, score_exterieur=61,
+            statut='en_cours', score_domicile=50, score_exterieur=61,
         )
-        self.assertIsNone(self.client.get(self.url).data['champion'])
+        self.assertIsNone(self.client.get(self.url).data['champion'])  # finale pas finie
+        Match.objects.filter(pk=finale.pk).update(statut='termine')
+        self.assertEqual(self.client.get(self.url).data['champion']['nom'], 'B')  # sans attendre la clôture
         Tournoi.objects.filter(pk=self.tournoi.pk).update(cloture_le=timezone.now())
         self.assertEqual(self.client.get(self.url).data['champion']['nom'], 'B')

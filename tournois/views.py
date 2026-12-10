@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import EmailValidator
 from django.db import DatabaseError, IntegrityError, connection, transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -380,6 +380,8 @@ class TournoiViewSet(viewsets.ModelViewSet):
         ).select_related('organisateur', 'competition').annotate(
             nb_equipes=Count('equipes', distinct=True),
             nb_matchs=Count('matchs', distinct=True),
+            # Le champion n'est cherché que si une finale est terminée (pas de requête de plus sinon)
+            finale_terminee=Exists(Match.objects.filter(tournoi=OuterRef('pk'), phase='finale', statut='termine')),
         ).order_by(*Tournoi._meta.ordering)  # ordering du Meta ignoré avec annotate()
         if self.action in self.ACTIONS_STATS:
             return queryset
