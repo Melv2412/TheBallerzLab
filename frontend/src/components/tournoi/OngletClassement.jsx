@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { getTournamentMVP } from "../../api";
 import { Link } from "react-router-dom";
 import { ImageSecours } from "../ImageSecours";
 import { LogoEquipe } from "./LogoEquipe";
@@ -102,27 +103,85 @@ const initiales = (nom) =>
     .map((mot) => mot[0].toUpperCase())
     .join("");
 
-// Leaders à l'évaluation : une ligne par joueur, le n°1 mis en avant, la moyenne d'éval en grand à droite
-function LeadersEvaluation({ joueurs, type }) {
+const MODES = {
+  evaluation: {
+    libelle: "Évaluation",
+    sousTitre: "Moyenne d'évaluation par match",
+    valeur: (j) => j.moyenne_eval,
+    unite: "éval",
+    formule: "* Formule : (PTS + AST + REB + BLK) - FOU · au moins la moitié des matchs de l'équipe joués",
+  },
+  points: {
+    libelle: "Top Scoring",
+    sousTitre: "Moyenne de points par match",
+    valeur: (j) => j.moyenne_points,
+    unite: "pts",
+    formule: "* Points marqués ÷ matchs joués · au moins la moitié des matchs de l'équipe joués",
+  },
+};
+
+const uneDecimale = (n) => (n ?? 0).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Leaders : à l'évaluation (liste du tableau de bord) ou aux points par match (chargée au clic sur Top Scoring).
+// Une ligne par joueur, le n°1 mis en avant, la moyenne en grand à droite, total de points et matchs en dessous.
+function Leaders({ joueurs, type, slug }) {
+  const [mode, setMode] = useState("evaluation");
+  const [scoreurs, setScoreurs] = useState(null);
+
+  useEffect(() => {
+    if (mode !== "points" || !slug) return;
+    let actif = true;
+    getTournamentMVP(slug, type, "points")
+      .then((res) => actif && setScoreurs(res.data || []))
+      .catch((err) => console.error("Erreur Top Scoring:", err));
+    return () => {
+      actif = false;
+    };
+    // joueurs : la liste change quand le tournoi est rechargé, le Top Scoring suit
+  }, [mode, slug, type, joueurs]);
+
+  const config = MODES[mode];
+  const liste = mode === "points" ? scoreurs : joueurs;
+
   return (
     <div className="glass-card overflow-hidden h-fit">
       <div className="p-5 sm:p-8 border-b border-white/5">
-        <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight">
-          {type === "poule" ? "Leaders Évaluation" : "Leaders Phase Finale"}
-        </h2>
-        <p className="text-xs text-gray-400 mt-1">Moyenne d'évaluation par match</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight">
+            {type === "poule" ? "Leaders" : "Leaders Phase Finale"}
+          </h2>
+          <div role="group" aria-label="Classement des leaders" className="flex rounded-full bg-white/5 border border-white/10 p-1">
+            {Object.entries(MODES).map(([cle, m]) => (
+              <button
+                key={cle}
+                type="button"
+                aria-pressed={mode === cle}
+                onClick={() => setMode(cle)}
+                className={`px-3 py-1.5 min-h-[32px] rounded-full text-[10px] font-black uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-orange ${
+                  mode === cle ? "bg-primary-orange text-white" : "text-gray-400 hover:text-white"
+                }`}
+              >
+                {m.libelle}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs text-gray-400 mt-1">{config.sousTitre}</p>
       </div>
-      {joueurs.length === 0 ? (
+      {liste === null ? (
+        <div className="text-center py-10 opacity-30 italic">Chargement…</div>
+      ) : liste.length === 0 ? (
         <div className="text-center py-10 opacity-30 italic">Statistiques en cours d'analyse...</div>
       ) : (
         <ol className="divide-y divide-white/5">
-          {joueurs.map((player, index) => {
+          {liste.map((player, index) => {
             const premier = index === 0;
+            const valeur = uneDecimale(config.valeur(player));
             return (
               <li key={player.id} className={premier ? "bg-primary-orange/10" : undefined}>
                 <Link
                   to={`/athlete/${player.athlete}`}
-                  aria-label={`${index + 1}e : ${player.nom}, ${player.moyenne_eval} d'évaluation moyenne`}
+                  aria-label={`${index + 1}e : ${player.nom}, ${valeur} ${config.unite} par match, ${player.total_points} points en ${player.nb_matchs} match${player.nb_matchs > 1 ? "s" : ""}`}
                   className="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-4 min-h-[64px] hover:bg-white/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-orange"
                 >
                   <div
@@ -141,9 +200,9 @@ function LeadersEvaluation({ joueurs, type }) {
                   <div className="shrink-0 text-right">
                     <p className="leading-none">
                       <span className={`text-2xl sm:text-3xl font-black italic tabular-nums ${premier ? "text-primary-orange" : "text-white"}`}>
-                        {player.moyenne_eval.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                        {valeur}
                       </span>
-                      <span className="ml-1 text-[10px] font-bold text-gray-400">éval</span>
+                      <span className="ml-1 text-[10px] font-bold text-gray-400">{config.unite}</span>
                     </p>
                     <p className="mt-1 text-[10px] text-gray-500 tabular-nums">
                       {player.total_points} pts · {player.nb_matchs} match{player.nb_matchs > 1 ? "s" : ""}
@@ -156,7 +215,7 @@ function LeadersEvaluation({ joueurs, type }) {
         </ol>
       )}
       <p className="px-5 sm:px-8 py-3 text-[9px] font-bold text-gray-600 uppercase tracking-widest italic border-t border-white/5 text-balance">
-        * Formule : (PTS + AST + REB + BLK) - FOU · au moins la moitié des matchs de l'équipe joués
+        {config.formule}
       </p>
     </div>
   );
@@ -172,7 +231,7 @@ export function OngletClassement({ classement, tournamentMVP, equipes, type, reg
       ) : (
         <TableauClassement classement={classement} equipes={equipes} type={type} reglement={reglement} />
       )}
-      <LeadersEvaluation joueurs={tournamentMVP} type={type} />
+      <Leaders joueurs={tournamentMVP} type={type} slug={slug} />
     </>
   );
 }

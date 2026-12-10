@@ -56,9 +56,10 @@ def _url_photo(nom):
     return default_storage.url(nom) if nom else None
 
 
-def meilleurs_joueurs(tournoi, type_classement=None, limite=5):
+def meilleurs_joueurs(tournoi, type_classement=None, limite=5, tri='evaluation'):
     """
-    Joueurs à la meilleure évaluation moyenne sur les matchs terminés où ils ont joué, hors forfaits (2 requêtes).
+    Joueurs à la meilleure moyenne par match sur les matchs terminés où ils ont joué, hors forfaits (2 requêtes).
+    tri='evaluation' (par défaut) classe à l'évaluation moyenne, tri='points' aux points par match (puis au total).
     Pour éviter qu'un seul gros match suffise, un joueur doit avoir joué au moins la moitié des matchs de son équipe.
     """
     stats = filtrer_par_type(
@@ -91,13 +92,17 @@ def meilleurs_joueurs(tournoi, type_classement=None, limite=5):
             # Photo de l'inscription, sinon celle de la fiche athlète (comme dans les effectifs)
             'photo': _url_photo(t['joueur__photo'] or t['joueur__athlete__photo']),
             'moyenne_eval': round(t['total_eval'] / t['nb_matchs'], 1),
+            'moyenne_points': round(t['total_points'] / t['nb_matchs'], 1),
             'total_points': t['total_points'],
             'nb_matchs': t['nb_matchs'],
         }
         for t in totaux
         if t['nb_matchs'] * 2 >= matchs_par_equipe[t['joueur__equipe_id']]
     ]
-    joueurs.sort(key=lambda j: j['moyenne_eval'], reverse=True)
+    if tri == 'points':
+        joueurs.sort(key=lambda j: (j['moyenne_points'], j['total_points']), reverse=True)
+    else:
+        joueurs.sort(key=lambda j: j['moyenne_eval'], reverse=True)
     return joueurs[:limite]
 
 

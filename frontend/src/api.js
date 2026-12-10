@@ -139,9 +139,12 @@ export const getClassement = (idOrSlug, type = '') => {
   const url = type ? `/tournois/${idOrSlug}/classement/?type=${type}` : `/tournois/${idOrSlug}/classement/`
   return api.get(url)
 }
-export const getTournamentMVP = (idOrSlug, type = '') => {
-  const url = type ? `/tournois/${idOrSlug}/mvp/?type=${type}` : `/tournois/${idOrSlug}/mvp/`
-  return api.get(url)
+// tri = 'points' pour le Top Scoring (points par match), sinon évaluation moyenne
+export const getTournamentMVP = (idOrSlug, type = '', tri = '') => {
+  const params = {}
+  if (type) params.type = type
+  if (tri) params.tri = tri
+  return api.get(`/tournois/${idOrSlug}/mvp/`, { params })
 }
 
 // Charge toutes les pages d'une liste paginée et renvoie { data: [...] }.

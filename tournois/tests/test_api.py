@@ -495,6 +495,21 @@ class PerformanceRequetesTests(BaseAPITestCase):
         ids = [j['id'] for j in self.client.get('/api/tournois/interpromo/mvp/').data]
         self.assertNotIn(vedette.id, ids)
 
+    def test_top_scoring_classe_aux_points_par_match(self):
+        # Beaucoup de passes : premier à l'évaluation, mais pas aux points
+        passeur = Joueur.objects.create(prenom='Meneur', nom='Passeur', numero_maillot=98, equipe=self.dom)
+        match = Match.objects.filter(equipe_domicile=self.dom, statut='termine').first()
+        StatistiqueJoueur.objects.create(joueur=passeur, match=match, points=2, passes=30)
+        evaluation = self.client.get('/api/tournois/interpromo/mvp/').data
+        self.assertEqual(evaluation[0]['id'], passeur.id)
+
+        with self.assertNumQueries(3):
+            points = self.client.get('/api/tournois/interpromo/mvp/?tri=points').data
+        self.assertNotEqual(points[0]['id'], passeur.id)
+        moyennes = [(j['moyenne_points'], j['total_points']) for j in points]
+        self.assertEqual(moyennes, sorted(moyennes, reverse=True))
+        self.assertEqual(points[0]['moyenne_points'], round(points[0]['total_points'] / points[0]['nb_matchs'], 1))
+
     def test_liste_des_tournois_en_une_requete(self):
         with self.assertNumQueries(3):  # page + nombre total (pagination) + co-organisateurs
             reponse = self.client.get('/api/tournois/')

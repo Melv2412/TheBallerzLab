@@ -573,8 +573,9 @@ class TournoiViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get'])
     def mvp(self, request, slug=None):
-        """Top 5 des joueurs à la meilleure évaluation moyenne (?type=poule ou ?type=elimination)."""
-        joueurs = meilleurs_joueurs(self.get_object(), request.query_params.get('type'))
+        """Top 5 à l'évaluation moyenne, ou aux points par match avec ?tri=points (?type=poule ou ?type=elimination)."""
+        tri = 'points' if request.query_params.get('tri') == 'points' else 'evaluation'
+        joueurs = meilleurs_joueurs(self.get_object(), request.query_params.get('type'), tri=tri)
         for joueur in joueurs:
             if joueur['photo']:
                 joueur['photo'] = request.build_absolute_uri(joueur['photo'])
