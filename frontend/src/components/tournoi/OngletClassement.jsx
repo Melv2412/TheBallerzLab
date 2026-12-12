@@ -57,16 +57,16 @@ function TableauClassement({ classement, equipes, type, reglement }) {
               classement.map((entry, index) => (
                 <tr key={entry.id} className="group">
                   <td className="p-2 sm:p-4 text-center">
-                    <span
-                      className={`inline-flex w-7 h-7 items-center justify-center rounded font-black italic text-xs ${index < 3 ? "bg-primary-orange text-white" : "bg-white/5"}`}
-                    >
-                      {index + 1}
-                    </span>
+                    <span className="font-bold text-sm tabular-nums text-gray-300">{index + 1}</span>
                   </td>
                   <td className="p-2 sm:p-4">
-                    <div className="flex items-center gap-2 sm:gap-4">
-                      <div className="hidden sm:flex w-10 h-10 shrink-0 rounded-lg bg-white/5 p-1 border border-white/10 flex items-center justify-center overflow-hidden">
-                        <LogoEquipe equipe={equipes.find((e) => e.id === entry.id)} icone="text-lg" />
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="hidden sm:flex w-9 h-9 shrink-0 items-center justify-center">
+                        <LogoEquipe
+                          equipe={equipes.find((e) => e.id === entry.id)}
+                          icone="text-lg"
+                          className="w-full h-full object-contain"
+                        />
                       </div>
                       <span className="font-black italic text-sm sm:text-lg tracking-tight uppercase group-hover:text-primary-orange transition-colors break-words">
                         {entry.nom}
