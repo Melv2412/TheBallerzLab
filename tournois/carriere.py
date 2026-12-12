@@ -3,7 +3,7 @@ from collections import defaultdict
 
 from .models import StatistiqueJoueur
 from .phases_finales import phases_actives, series_de_la_phase
-from .services import A_JOUE, evaluation
+from .services import A_JOUE, evaluation, meilleure_stat_du_match
 
 CHAMPS = ['points', 'passes', 'rebonds', 'contres', 'fautes']
 FORMATS = ('5x5', '3x3')
@@ -74,12 +74,12 @@ def profil_athlete(athlete, photo_url=None):
     )
     # MVP (même règle que la page du match) : il faut toutes les stats de chaque match joué
     stats_des_matchs = defaultdict(list)
-    for stat in StatistiqueJoueur.objects.filter(match__in={s.match_id for s in stats}):
+    for stat in StatistiqueJoueur.objects.filter(match__in={s.match_id for s in stats}).select_related('joueur', 'match'):
         stats_des_matchs[stat.match_id].append(stat)
     mvp_par_joueur = defaultdict(int)
     for liste in stats_des_matchs.values():
-        meilleur = max(liste, key=evaluation)
-        if evaluation(meilleur) > 0:
+        meilleur = meilleure_stat_du_match(liste, liste[0].match)
+        if meilleur is not None:
             mvp_par_joueur[meilleur.joueur_id] += 1
 
     par_joueur = defaultdict(list)

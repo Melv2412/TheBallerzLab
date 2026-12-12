@@ -567,14 +567,16 @@ class MatchSerializer(serializers.ModelSerializer):
     reglement = serializers.JSONField(required=False)
 
     mvp = serializers.SerializerMethodField()
+    equipe_domicile_logo = serializers.SerializerMethodField()
+    equipe_exterieur_logo = serializers.SerializerMethodField()
 
     class Meta:
         model = Match
         fields = [
             'id', 'tournoi', 'tournoi_nom', 'tournoi_slug', 'tournoi_cloture_le', 'tournoi_prive',
             'organisateur_nom', 'organisateur_id', 'co_organisateurs',
-            'phase', 'equipe_domicile', 'equipe_domicile_nom',
-            'equipe_exterieur', 'equipe_exterieur_nom', 'statut', 'forfait', 'score_domicile',
+            'phase', 'equipe_domicile', 'equipe_domicile_nom', 'equipe_domicile_logo',
+            'equipe_exterieur', 'equipe_exterieur_nom', 'equipe_exterieur_logo', 'statut', 'forfait', 'score_domicile',
             'score_exterieur', 'date_match', 'statistiques', 'mvp', 'reglement',
             'temps_restant_secondes', 'periode_actuelle', 'chrono_en_cours',
             'shot_clock_secondes', 'possession_fleche', 'score_periodes',
@@ -660,11 +662,17 @@ class MatchSerializer(serializers.ModelSerializer):
     def get_co_organisateurs(self, obj):
         return co_organisateurs.ids_visibles(getattr(self.context.get('request'), 'user', None), obj.tournoi)
 
+    def get_equipe_domicile_logo(self, obj):
+        return url_image(self.context.get('request'), obj.equipe_domicile.logo)
+
+    def get_equipe_exterieur_logo(self, obj):
+        return url_image(self.context.get('request'), obj.equipe_exterieur.logo)
+
     def get_mvp(self, obj):
         """MVP du match (meilleure évaluation), à partir des stats déjà chargées ; aucun sur un forfait."""
         if obj.forfait:
             return None
-        return mvp_du_match(obj.statistiques_joueurs.all())
+        return mvp_du_match(obj.statistiques_joueurs.all(), obj)
 
     def validate(self, attrs):
         match = self.instance

@@ -37,10 +37,20 @@ export const nomPeriode = (periode, nbPeriodes = 4) => {
 export const evaluation = (stat) =>
   stat.points + stat.passes + stat.rebonds + stat.contres - stat.fautes;
 
-export const meilleurJoueur = (stats) =>
-  stats.length === 0
+// Nom de l'équipe qui a gagné un match terminé, null sinon (pas terminé ou égalité)
+export const equipeGagnante = (match) => {
+  if (!match || match.statut !== "termine" || match.score_domicile === match.score_exterieur) return null;
+  return match.score_domicile > match.score_exterieur ? match.equipe_domicile_nom : match.equipe_exterieur_nom;
+};
+
+// MVP : meilleure évaluation ; match terminé : cherché dans l'équipe gagnante (même règle que le serveur)
+export const meilleurJoueur = (stats, match) => {
+  const gagnante = equipeGagnante(match);
+  const liste = gagnante ? stats.filter((stat) => stat.equipe_nom === gagnante) : stats;
+  return liste.length === 0
     ? null
-    : stats.reduce((meilleur, stat) => (evaluation(stat) > evaluation(meilleur) ? stat : meilleur));
+    : liste.reduce((meilleur, stat) => (evaluation(stat) > evaluation(meilleur) ? stat : meilleur));
+};
 
 // Fautes personnelles avant exclusion (0 = jamais exclu)
 export const limiteFautes = (match) => match.reglement?.fautes_exclusion ?? 5;

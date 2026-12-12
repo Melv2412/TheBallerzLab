@@ -8,12 +8,10 @@ import { peutEditer } from '../permissions'
 import { ImageSecours } from './ImageSecours'
 import { ModalPresences } from './match-live/ModalPresences'
 import { ModalForfait } from './match-live/ModalForfait'
-import { texteForfait } from './match-live/forfait'
 import { finAnticipee, nomPeriode } from './match-live/chrono'
+import { EnteteMatch } from './match-live/EnteteMatch'
 import { useRetours } from './retours/contexte'
-import { BoutonPartage } from './partage/ModalPartage'
 import { libellePostes } from "../postes";
-import { imageResultat } from './partage/imageResultat'
 
 function DetailMatch() {
   const { user } = useAuth()
@@ -123,148 +121,28 @@ function DetailMatch() {
       
       <div className="relative z-10">
       <div className="mb-8">
-        <Link to={`/tournoi/${match.tournoi_slug}`} className="text-gray-400 hover:text-white transition-colors mb-4 inline-block font-bold text-xs uppercase tracking-widest">
-          ← Retour au championnat
-        </Link>
-
-        {match && !isOwner && (
-          <p className="mb-6 no-print flex items-center gap-2 text-[11px] text-gray-500 border-l-2 border-blue-500/40 pl-3 py-0.5">
-            <span className="truncate">
-              Lecture seule · tournoi de{" "}
-              <span className="text-gray-300 font-bold">{match.organisateur_nom || "l'organisateur"}</span>
-            </span>
-          </p>
-        )}
-        
-        <div className="glass-card overflow-hidden">
-          <div className="p-5 sm:p-8 flex flex-col md:flex-row justify-between items-center bg-white/5 border-b border-white/5">
-            <div className="text-center md:text-left min-w-0">
-              <h1 className="text-2xl sm:text-4xl font-black italic uppercase tracking-tighter text-white break-words">
-                {match.equipe_domicile_nom} <span className="text-primary-orange mx-2">VS</span> {match.equipe_exterieur_nom}
-              </h1>
-              <p className="text-gray-500 font-bold text-xs uppercase tracking-widest mt-1">{match.tournoi_nom}</p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mt-6 md:mt-0">
-               <div className={`px-4 py-2 rounded-xl font-black uppercase text-xs tracking-widest flex items-center gap-2 ${match.statut === 'en_cours' ? 'bg-red-500 animate-pulse' : 'bg-white/10'}`}>
-                {match.forfait ? 'FORFAIT' : match.statut === 'en_cours' ? '🔴 LIVE' : match.statut === 'termine' ? '✅ TERMINÉ' : '⏳ À VENIR'}
-               </div>
-               {!match.forfait && (
-               <>
-               <Link
-                 to={`/match/${id}/live`}
-                 className="px-6 py-2 bg-primary-orange hover:bg-orange-600 rounded-xl font-black uppercase text-xs tracking-widest transition-all flex items-center gap-2"
-               >
-                 🏀 Tableau de marque
-               </Link>
-               <Link
-                 to={`/match/${id}/feuille`}
-                 className="px-6 py-2 bg-white/10 hover:bg-white/20 rounded-xl font-black uppercase text-xs tracking-widest transition-all flex items-center gap-2"
-               >
-                 📄 Feuille de match
-               </Link>
-               </>
-               )}
-               <BoutonPartage
-                 libelle="📲 Partager"
-                 className="px-6 py-2 bg-white/10 hover:bg-white/20 rounded-xl font-black uppercase text-xs tracking-widest transition-all"
-                 titre={`${match.equipe_domicile_nom} vs ${match.equipe_exterieur_nom}`}
-                 texte={match.statut === 'termine' ? `Résultat : ${match.equipe_domicile_nom} ${match.score_domicile} - ${match.score_exterieur} ${match.equipe_exterieur_nom}` : `Suis le match en direct sur The Ballerz Lab`}
-                 // Terminé : la fiche avec les stats ; sinon le direct avec le chrono
-                 chemin={match.statut === 'termine' ? `/match/${id}` : `/match/${id}/live`}
-                 prive={match.tournoi_prive}
-                 image={match.statut === 'termine' ? () => imageResultat(match) : null}
-               />
-               {isOwner && match.statut !== 'termine' && (
-                 <Link
-                   to={`/match/${id}/saisie`}
-                   className="px-6 py-2 bg-white/10 hover:bg-white/20 rounded-xl font-black uppercase text-xs tracking-widest transition-all flex items-center gap-2"
-                 >
-                   ✍️ Saisir la feuille
-                 </Link>
-               )}
-               {isOwner && match.statut === 'termine' && !match.forfait && (
-                 <button
-                   onClick={() => setPresences('correction')}
-                   className="px-6 py-2 bg-white/10 hover:bg-white/20 rounded-xl font-black uppercase text-xs tracking-widest transition-all"
-                 >
-                   Présences
-                 </button>
-               )}
-               {isOwner && (match.forfait || match.statut !== 'termine') && (
-                 <button
-                   onClick={() => setForfaitOuvert(true)}
-                   className="px-6 py-2 bg-white/10 hover:bg-white/20 rounded-xl font-black uppercase text-xs tracking-widest transition-all"
-                 >
-                   {match.forfait ? 'Modifier le forfait' : 'Forfait'}
-                 </button>
-               )}
-                {isOwner && !match.forfait && (
-                  <select
-                    value={match.statut}
-                    onChange={(e) => handleChangeStatut(e.target.value)}
-                    className="bg-white/5 border border-white/10 text-white rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest focus:outline-none"
-                  >
-                    <option value="a_venir" className="bg-black">Set À venir</option>
-                    <option value="en_cours" className="bg-black">Set En cours</option>
-                    <option value="termine" className="bg-black">Set Terminé</option>
-                  </select>
-                )}
-            </div>
-          </div>
-
-          {/* Score Board */}
-          <div className="p-6 sm:p-10 flex justify-center items-center gap-4 sm:gap-24 relative overflow-hidden">
-             <div className="text-center min-w-0 flex-1 sm:flex-none">
-                <div className="text-6xl sm:text-8xl lg:text-9xl font-black italic tracking-tighter text-white mb-2">{match.score_domicile}</div>
-                <div className="text-xs font-black uppercase tracking-widest text-primary-orange italic break-words">{match.equipe_domicile_nom}</div>
-             </div>
-             
-             <div className="flex flex-col items-center">
-                <div className="text-lg sm:text-3xl font-black text-white/20 italic">
-                  {match.forfait ? 'FORFAIT' : match.statut === 'termine' ? 'FINAL' : 'VS'}
-                </div>
-                <div className="w-1 h-12 sm:h-20 bg-white/5 my-4"></div>
-             </div>
-
-             <div className="text-center min-w-0 flex-1 sm:flex-none">
-                <div className="text-6xl sm:text-8xl lg:text-9xl font-black italic tracking-tighter text-white mb-2">{match.score_exterieur}</div>
-                <div className="text-xs font-black uppercase tracking-widest text-primary-orange italic break-words">{match.equipe_exterieur_nom}</div>
-             </div>
-
-             {/* Background Decoration */}
-             <div className="absolute inset-0 flex items-center justify-center opacity-[0.02] pointer-events-none">
-                <div className="text-[120px] sm:text-[250px] font-black italic uppercase tracking-tighter">BASKET</div>
-             </div>
-          </div>
-
-          {match.forfait && (
-            <p className="px-4 pb-8 text-center text-sm font-black uppercase tracking-widest text-primary-orange">
-              {texteForfait(match)} · pas de feuille de stats
+        <EnteteMatch
+          match={match}
+          id={id}
+          isOwner={isOwner}
+          onPresences={() => setPresences('correction')}
+          onForfait={() => setForfaitOuvert(true)}
+          onChangeStatut={handleChangeStatut}
+        >
+          {!isOwner && (
+            <p className="mb-6 no-print flex items-center gap-2 text-[11px] text-gray-500 border-l-2 border-blue-500/40 pl-3 py-0.5">
+              <span className="truncate">
+                Lecture seule · tournoi de{" "}
+                <span className="text-gray-300 font-bold">{match.organisateur_nom || "l'organisateur"}</span>
+              </span>
             </p>
           )}
+        </EnteteMatch>
 
-          {/* MVP Spotlight */}
-          {match.mvp && (
-            <div className="mx-4 sm:mx-8 mb-6 sm:mb-8 pebbled-bg rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6 shadow-2xl shadow-primary-orange/20 border-b-4 border-b-black/40">
-               <div className="text-5xl">👑</div>
-               <div className="flex-1 text-center md:text-left">
-                  <h3 className="text-black font-black italic text-sm uppercase tracking-widest opacity-60">MVP du Match Selection</h3>
-                  <div className="flex flex-col md:flex-row md:items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-black text-black uppercase italic tracking-tighter break-words">{match.mvp.nom}</span>
-                    <span className="text-xs font-black text-black/60 uppercase tracking-widest">#{match.mvp.numero} — {match.mvp.equipe}</span>
-                  </div>
-               </div>
-               <div className="grid grid-cols-4 gap-3 sm:gap-4 bg-black/10 p-3 sm:p-4 rounded-2xl flex-shrink-0">
-                  <div className="text-center"><span className="block text-[8px] font-black text-black/40 uppercase">EVAL</span><span className="text-xl font-black text-black">{match.mvp.evaluation}</span></div>
-                  <div className="text-center"><span className="block text-[8px] font-black text-black/40 uppercase">PTS</span><span className="text-xl font-black text-black">{match.mvp.stats.pts}</span></div>
-                  <div className="text-center"><span className="block text-[8px] font-black text-black/40 uppercase">AST</span><span className="text-xl font-black text-black">{match.mvp.stats.ast}</span></div>
-                  <div className="text-center"><span className="block text-[8px] font-black text-black/40 uppercase">REB</span><span className="text-xl font-black text-black">{match.mvp.stats.reb}</span></div>
-               </div>
-            </div>
-          )}
-
-          {!statsInitialisees && isOwner && !match.forfait && (
-            <div className="p-8 sm:p-20 text-center border-t border-white/5">
+        {!statsInitialisees && !match.forfait && (
+        <div className="glass-card overflow-hidden mt-6">
+          {isOwner && (
+            <div className="p-8 sm:p-20 text-center">
               <button
                 onClick={handleInitialiserStats}
                 className="btn-basketball text-lg px-12 py-5"
@@ -274,12 +152,13 @@ function DetailMatch() {
               <p className="text-xs font-bold text-gray-500 mt-4 uppercase tracking-widest">Générez les entrées statistiques pour tous les joueurs</p>
             </div>
           )}
-          {!statsInitialisees && !isOwner && !match.forfait && (
-            <div className="p-8 sm:p-20 text-center border-t border-white/5 italic opacity-40">
+          {!isOwner && (
+            <div className="p-8 sm:p-20 text-center italic opacity-40">
               Les statistiques détaillées ne sont pas encore disponibles pour ce match.
             </div>
           )}
         </div>
+        )}
       </div>
 
       {statsInitialisees && !match.forfait && match.statut === 'en_cours' && (

@@ -106,14 +106,37 @@ def meilleurs_joueurs(tournoi, type_classement=None, limite=5, tri='evaluation')
     return joueurs[:limite]
 
 
-def mvp_du_match(stats):
-    """Meilleure évaluation d'un match (stats déjà chargées), ou None si personne n'a d'évaluation positive."""
+def equipe_gagnante_id(match):
+    """Id de l'équipe qui a gagné un match terminé, None sinon (match pas terminé ou égalité)."""
+    if match.statut != 'termine' or match.score_domicile == match.score_exterieur:
+        return None
+    return match.equipe_domicile_id if match.score_domicile > match.score_exterieur else match.equipe_exterieur_id
+
+
+def meilleure_stat_du_match(stats, match=None):
+    """Ligne du MVP : meilleure évaluation positive. Match terminé : cherché dans l'équipe gagnante seulement.
+    Tant que le match n'est pas terminé (ou s'il repasse en cours), toutes les lignes comptent."""
+    gagnante = equipe_gagnante_id(match) if match is not None else None
+    if gagnante is not None:
+        stats = [s for s in stats if s.joueur.equipe_id == gagnante]
     meilleur = max(stats, key=evaluation, default=None)
     if meilleur is None or evaluation(meilleur) <= 0:
         return None
+    return meilleur
+
+
+def mvp_du_match(stats, match=None):
+    """MVP d'un match (stats déjà chargées), ou None si personne n'a d'évaluation positive."""
+    meilleur = meilleure_stat_du_match(stats, match)
+    if meilleur is None:
+        return None
     joueur = meilleur.joueur
+    # Photo de l'inscription, sinon celle de la fiche athlète (chemin relatif, comme ailleurs)
+    photo = joueur.photo or (joueur.athlete.photo if joueur.athlete else None)
     return {
         'nom': f"{joueur.prenom} {joueur.nom}",
+        'athlete': joueur.athlete_id,
+        'photo': photo.url if photo else None,
         'numero': joueur.numero_maillot,
         'equipe': joueur.equipe.nom,
         'evaluation': evaluation(meilleur),

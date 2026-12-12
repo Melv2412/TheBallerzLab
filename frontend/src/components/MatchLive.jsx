@@ -260,7 +260,7 @@ function MatchLive() {
                 />
               </div>
 
-              <MvpLive mvp={meilleurJoueur(statistiques)} />
+              <MvpLive mvp={meilleurJoueur(statistiques, match)} />
 
               <div className="flex gap-4 items-center">
                 {peutAnnuler && (

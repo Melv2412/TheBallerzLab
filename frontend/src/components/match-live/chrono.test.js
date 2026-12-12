@@ -62,6 +62,14 @@ describe("joueurs", () => {
     expect(meilleurJoueur([])).toBeNull();
   });
 
+  it("match terminé : MVP cherché dans l'équipe gagnante, sinon dans tout le match", () => {
+    const stats = [stat(1, { points: 30, equipe_nom: "A" }), stat(2, { points: 10, equipe_nom: "B" })];
+    const match = (statut, dom, ext) => ({ statut, score_domicile: dom, score_exterieur: ext, equipe_domicile_nom: "A", equipe_exterieur_nom: "B" });
+    expect(meilleurJoueur(stats, match("termine", 50, 60)).id).toBe(2);
+    expect(meilleurJoueur(stats, match("en_cours", 50, 60)).id).toBe(1);
+    expect(meilleurJoueur(stats, match("termine", 60, 50)).id).toBe(1);
+  });
+
   it("exclut un joueur à la limite de fautes du règlement", () => {
     const match = (limite) => ({ reglement: { fautes_exclusion: limite } });
     expect(estExclu(stat(1, { fautes: 5 }), match(5))).toBe(true);
